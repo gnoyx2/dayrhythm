@@ -1,0 +1,27 @@
+name: dayrhythm
+description: 데이리듬 · 바이오리듬과 위험일을 오프라인으로 확인하는 캘린더
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  file_picker: ^12.2.0
+  flutter_local_notifications: ^18.0.1
+  path_provider: ^2.1.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon.png
+    - assets/LICENSE.korean-lunar-calendar.txt

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/dayrhythm_launch_background" />
+    <item
+        android:drawable="@drawable/dayrhythm_launch_art"
+        android:gravity="center"
+        android:height="96dp"
+        android:width="96dp" />
+</layer-list>
