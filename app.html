@@ -1,0 +1,2840 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="양력·음력 생년월일로 바이오리듬과 전환일을 그래프와 달력에서 한눈에 확인해 보세요.">
+  <meta name="theme-color" content="#e9f3f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101e1d" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-title" content="데이리듬">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>데이리듬</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #e9f3f0; --panel: #fcfefd; --ink: #142621; --muted: #2f443d;
+  --line: #c6d8d1; --edge: #597369; --soft: #edf4f1;
+  --accent: #135842; --accent-soft: #e7f2ed; --action: #135842; --on-action: #ffffff;
+  --phy: #8d2f20; --emo: #135c46; --int: #31428a;
+  --big: #911f37; --big-bg: #fbf0f2; --small: #6e4302; --small-bg: #fcf3e3;
+  --warn: #59357c; --warn-bg: #f3edf9;
+  --zero: #566a61; --grid: #d7e4de; --r: 20px;
+  --light-mint: #cde7de; --light-blue: #d6e2f2; --light-peach: #f2e0d4;
+  --shadow: 0 2px 12px rgba(25, 66, 56, .06);
+  --dr-tint-op: .14;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #101e1d; --panel: #182623; --ink: #f2f9f6; --muted: #d2e1dc;
+    --line: #3d564d; --edge: #8aa699; --soft: #22352f;
+    --accent: #a6e8c5; --accent-soft: #243a31; --action: #a6e8c5; --on-action: #10261c;
+    --phy: #ffb39f; --emo: #98e4bb; --int: #bac9ff;
+    --big: #ffa4b6; --big-bg: #3d222d; --small: #f8cb82; --small-bg: #382b19;
+    --warn: #dec2ff; --warn-bg: #362945;
+    --zero: #a1b9ad; --grid: #384e45;
+    --light-mint: #1d3c36; --light-blue: #222e46; --light-peach: #342926;
+    --shadow: 0 4px 16px rgba(0, 0, 0, .28);
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  background-image:
+    radial-gradient(ellipse min(76vw, 52rem) 32rem at 8% 3rem, var(--light-mint), transparent),
+    radial-gradient(ellipse min(84vw, 58rem) 38rem at 100% 10rem, var(--light-blue), transparent);
+  background-repeat: no-repeat;
+  font: 1rem/1.6 "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+  word-break: keep-all; overflow-wrap: anywhere;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  body { background-image: none; }
+  .top, .panel, .today-grid { box-shadow: none; }
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button, summary { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled, select:disabled, input:disabled { cursor: default; opacity: .6; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { line-height: 1.3; text-wrap: balance; scroll-margin-top: 16px; }
+h2 { font-size: 1.375rem; }
+h3 { font-size: 1rem; }
+a { color: var(--accent); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num-unit { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--muted); }
+.small { font-size: .9375rem; }
+.hint { font-size: 1rem; color: var(--muted); }
+.wrap {
+  width: min(100%, 1152px); margin-inline: auto;
+  padding-left: max(clamp(12px, 3vw, 28px), env(safe-area-inset-left));
+  padding-right: max(clamp(12px, 3vw, 28px), env(safe-area-inset-right));
+}
+.sr-only, .skip:not(:focus) {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skip:focus {
+  position: fixed; z-index: 20; top: 12px; left: 12px; padding: 12px 16px;
+  background: var(--panel); border: 2px solid var(--accent); border-radius: 10px;
+}
+
+.svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.dr-ic { width: 22px; height: 22px; flex: none; display: inline-block; vertical-align: middle; }
+.dr-ic-20 { width: 20px; height: 20px; }
+.dr-ic-18 { width: 18px; height: 18px; }
+.dr-ic-16 { width: 16px; height: 16px; }
+.top { background: var(--panel); border-bottom: 1px solid var(--line); box-shadow: var(--shadow); padding-top: env(safe-area-inset-top); }
+.top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; padding-block: 8px; }
+.brand { display: flex; align-items: center; gap: 8px; flex: none; }
+.brand-home { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; border-radius: 10px; padding: 2px 4px; margin: -2px -4px; }
+.brand-home:hover { background: var(--soft); }
+.brand img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.brand h1 { font-size: 1.25rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabs button {
+  min-height: 44px; min-width: 0; max-width: 100%; border: 1.5px solid transparent; border-radius: 12px;
+  padding: 6px 12px; background: transparent; color: var(--muted); font-weight: 650; line-height: 1.25; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.tabs button .ic-sel, .seg button .ic-sel { display: none; }
+.tabs button[aria-selected="true"] .ic-def, .seg button[aria-pressed="true"] .ic-def { display: none; }
+.tabs button[aria-selected="true"] .ic-sel, .seg button[aria-pressed="true"] .ic-sel { display: inline-block; }
+.tabs button[aria-selected="true"] {
+  background: var(--accent-soft); color: var(--accent); border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 750;
+}
+.tabs button:not([aria-selected="true"]):hover { background: var(--soft); color: var(--ink); }
+
+main .wrap { display: grid; gap: 16px; padding-block: 16px max(40px, env(safe-area-inset-bottom)); }
+.view-content { display: grid; gap: 20px; }
+.panel { min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow); }
+.stack { display: grid; gap: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+
+.banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--edge); background: var(--panel);
+}
+.banner.err { background: var(--big-bg); border-color: var(--big); color: var(--big); }
+.banner.err p, .banner.err strong { color: var(--big); }
+.banner.info { background: var(--accent-soft); border-color: var(--accent); }
+.banner.ex { background: var(--warn-bg); border-color: var(--warn); }
+.banner.ex strong { color: var(--warn); }
+.banner-main { display: flex; align-items: flex-start; gap: 10px; min-width: 0; flex: 1 1 220px; }
+.banner-ic { flex: none; margin-top: 2px; color: inherit; }
+.banner.info .banner-ic { color: var(--accent); }
+.banner.ex .banner-ic { color: var(--warn); }
+.banner-copy { display: grid; gap: 4px; min-width: 0; flex: 1 1 0; }
+.corrupt-box { display: grid; gap: 12px; padding: 18px; border: 2px solid var(--big); border-radius: var(--r); background: var(--big-bg); }
+.corrupt-box h2, .corrupt-box p { color: var(--ink); }
+.corrupt-head { display: flex; align-items: center; gap: 10px; color: var(--big); }
+.corrupt-head h2 { color: var(--ink); }
+
+.profile-bar {
+  display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr) auto; align-items: center;
+  gap: 8px 14px; padding: 10px 14px;
+}
+.profile-picker { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.profile-picker label { white-space: nowrap; font-weight: 700; }
+.profile-picker select { flex: 1; min-width: 0; width: 100%; max-width: 100%; font-weight: 700; }
+.profile-copy { min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.profile-full-name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.profile-single { display: none; }
+.profile-bar.is-single .profile-picker { display: none; }
+.profile-bar.is-single .profile-single { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; grid-column: 1 / 3; }
+.empty { justify-items: center; text-align: center; max-width: 420px; margin-inline: auto; padding: clamp(16px, 7vh, 72px) 8px 24px; }
+.empty .row { justify-content: center; }
+.empty-scene { display: flex; align-items: center; justify-content: center; }
+.empty-mascot { width: 148px; height: 148px; object-fit: contain; display: block; }
+@media (min-width: 760px) { .empty-mascot { width: 176px; height: 176px; } }
+.empty-warn-ic { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: var(--big-bg); color: var(--big); }
+.empty-warn-ic .dr-ic { width: 26px; height: 26px; }
+.risk-empty { display: grid; gap: 10px; padding-block: 8px; }
+.risk-empty-row { display: grid; justify-items: center; text-align: center; gap: 12px; }
+.risk-empty-row .stack { justify-items: center; }
+.risk-empty-row .row { justify-content: center; }
+.risk-empty-img { width: 128px; height: 128px; object-fit: contain; display: block; }
+@media (min-width: 760px) { .risk-empty-img { width: 144px; height: 144px; } }
+.compare-list { margin: 8px 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.export-guide { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--muted); }
+
+.btn, .iconbtn, .seg button {
+  min-height: 44px; border: 1px solid var(--edge); border-radius: 10px;
+  background: var(--panel); padding: 8px 12px; font-weight: 650; line-height: 1.3;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn:hover:not(:disabled), .iconbtn:hover:not(:disabled), .seg button:hover:not(:disabled) { background: var(--soft); }
+.btn.primary { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.btn.primary:hover:not(:disabled) { filter: brightness(.92); background: var(--action); }
+.btn.danger { color: var(--big); border-color: var(--big); background: var(--panel); }
+.btn.danger:hover:not(:disabled) { background: var(--big-bg); }
+.iconbtn { width: 44px; min-width: 44px; flex: none; padding: 0; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--edge); border-radius: 12px; background: var(--soft); }
+.seg button { border-color: transparent; padding-inline: 10px; background: transparent; color: var(--muted); }
+.seg button[aria-pressed="true"] { border-color: var(--edge); background: var(--panel); color: var(--accent); }
+.field { display: grid; align-content: start; gap: 4px; min-width: 0; font-weight: 650; }
+.field-label { display: block; }
+.field-label .small { font-weight: 400; }
+.control, .field input, .field select, textarea.io {
+  min-height: 44px; min-width: 0; width: 100%; max-width: 100%;
+  color: var(--ink); background: var(--panel); border: 1px solid var(--edge); border-radius: 10px;
+  padding: 8px 10px; font-size: 1rem;
+}
+.field [aria-invalid="true"] { border: 2px solid var(--big); }
+.field input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; border-radius: 6px;
+  padding: 2px 8px; font-size: .875rem; font-weight: 650; line-height: 1.45;
+}
+.chip.big { background: var(--big-bg); color: var(--big); border: 1px solid var(--big); }
+.chip.small { background: var(--small-bg); color: var(--small); border: 1px solid var(--small); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+.chip.ref, .chip.ex { background: var(--soft); color: var(--ink); border: 1px solid var(--edge); }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.c-phy { color: var(--phy); } .c-emo { color: var(--emo); } .c-int { color: var(--int); }
+.bg-phy { background: var(--phy); } .bg-emo { background: var(--emo); } .bg-int { background: var(--int); }
+
+.overview { display: grid; gap: 10px; }
+.overview h2 { font-size: clamp(1.375rem, 3vw, 1.875rem); letter-spacing: -.02em; }
+.today-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.profile-title-tag {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  padding: 4px 10px; border-radius: 10px; background: var(--accent-soft); border: 1.5px solid var(--edge);
+  color: var(--ink); font-weight: 700; max-width: 100%; overflow-wrap: anywhere;
+}
+.overview .date { color: var(--ink); font-size: 1rem; font-weight: 650; }
+.today-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+  gap: 1px; background: var(--line); border: 1.5px solid var(--edge); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow);
+}
+.meter { min-width: 0; padding: 12px 14px; background: var(--panel); display: grid; gap: 4px; align-content: start; }
+.meter h3 { font-size: 1.0625rem; }
+.meter .val { display: block; margin-block: 2px; font-size: clamp(1.75rem, 5vw, 2.35rem); font-weight: 800; line-height: 1.15; white-space: nowrap; }
+.meter .val.is-none { font-size: 1.125rem; font-weight: 700; color: var(--muted); white-space: normal; }
+.meter .st { font-size: .9375rem; font-weight: 650; }
+.meter .next { margin-top: 2px; }
+.meter .next span { white-space: nowrap; }
+.alert { padding: 12px 16px; border: 1.5px solid var(--warn); border-radius: 14px; background: var(--warn-bg); }
+.alert strong, .alert summary { color: var(--warn); }
+.alert ul { margin: 6px 0; padding-inline-start: 22px; }
+
+.chart-panel { gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: center; }
+.chart-head h2 { font-size: 1.25rem; margin-inline-end: auto; }
+.chart-head .seg button { min-width: 44px; }
+.month-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: center; }
+.range-lab { color: var(--muted); font-size: .9375rem; text-align: center; line-height: 1.4; font-weight: 650; flex: 1 0 auto; min-width: 5.5rem; }
+.month-nav .btn { min-width: 44px; padding-inline: 10px; font-size: .9375rem; }
+.chart-scroll, .tbl-scroll { min-width: 0; max-width: 100%; overflow: auto; }
+.chart-scroll { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.chart-scroll svg, #statChart { display: block; }
+svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg .zero { stroke: var(--zero); stroke-width: 1.8; }
+svg .wk { fill: var(--soft); }
+svg .tick, svg .ylab { fill: var(--muted); font-variant-numeric: tabular-nums; }
+svg .mlab { fill: var(--ink); font-weight: 750; }
+svg .curve { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+svg .curve.phy { stroke: var(--phy); }
+svg .curve.emo { stroke: var(--emo); stroke-dasharray: 10 5; }
+svg .curve.int { stroke: var(--int); stroke-dasharray: 1 6; }
+svg .today { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
+svg .cursor { stroke: var(--accent); stroke-width: 2.2; }
+svg .selection { fill: var(--accent); opacity: .14; }
+svg .selection-point { fill: currentColor; stroke: var(--panel); stroke-width: 2.2; }
+svg .ovl { fill: var(--warn-bg); stroke: var(--warn); stroke-width: 1; stroke-dasharray: 3 2; }
+svg .mk-big { fill: var(--big); stroke: var(--panel); stroke-width: 1.8; }
+svg .mk-small { fill: var(--panel); stroke: var(--small); stroke-width: 2.4; }
+svg .mk-ref { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+.chart-legends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.legend label, .switch { min-height: 44px; min-width: 44px; display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font-weight: 650; padding: 6px 6px; }
+.legend label { padding-inline: 6px; }
+.legend input, .switch input { flex: none; accent-color: var(--action); width: 22px; height: 22px; margin: 0; }
+.legend .k { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+.sample-line { width: 20px; border-top: 3px solid currentColor; flex: none; }
+.sample-line.c-emo { border-top-style: dashed; }
+.sample-line.c-int { border-top-style: dotted; }
+.lg-big, .lg-small, .lg-ovl { display: inline-block; height: 11px; width: 11px; flex: none; }
+.lg-big { border-radius: 50%; background: var(--big); border: 1.5px solid var(--big); }
+.lg-small { border-radius: 50%; background: var(--panel); border: 2.5px solid var(--small); }
+.lg-ovl { background: var(--warn-bg); border: 2px solid var(--warn); border-radius: 2px; }
+.readout { display: grid; gap: 10px; }
+.readout .d { font-size: 1.125rem; font-weight: 750; color: var(--ink); }
+.day-nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center; }
+.day-nav h3 { margin-inline-end: auto; font-size: 1.0625rem; }
+.date-ctrl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.date-ctrl input[type="date"] { flex: 1 1 150px; min-width: 0; max-width: 100%; }
+.readout-wrap { padding: 14px; background: var(--soft); border-radius: 14px; display: grid; gap: 10px; border: 1.5px solid var(--line); }
+.vals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 8px; }
+.val-card { padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); display: grid; gap: 4px; }
+.val-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.val-card-num { font-size: 1.375rem; font-weight: 800; line-height: 1.2; }
+.val-card-meta { font-size: .9375rem; color: var(--muted); }
+
+.lookup { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 16px; }
+.lookup .field { flex: 1 1 200px; max-width: 260px; }
+.lookup .muted { padding-bottom: 8px; }
+.lookup-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.lookup-results article { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--panel); }
+.lookup-results dl { display: grid; gap: 6px; margin: 10px 0 0; }
+.lookup-results dl div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; justify-content: space-between; }
+.lookup-results dt { color: var(--muted); }
+.lookup-results dd { margin: 0; font-weight: 650; }
+.dtable { width: 100%; border-collapse: collapse; }
+.dtable th, .dtable td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.dtable th { background: var(--soft); color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.dtable .r { text-align: right; }
+
+.cal-head h2 { text-align: center; font-size: clamp(1.125rem, 3vw, 1.375rem); }
+.cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-jump { display: none; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal .dow { text-align: center; color: var(--muted); font-weight: 650; font-size: .875rem; }
+.cal .dow.sun { color: var(--big); } .cal .dow.sat { color: var(--int); }
+.cal-cell {
+  color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; padding: 4px 2px;
+  display: grid; grid-template-rows: auto 1fr 12px; justify-items: center; gap: 2px;
+  min-width: 0; min-height: 60px; background: var(--panel);
+}
+.cal-cell.out { background: var(--soft); color: var(--muted); border-style: dashed; }
+.cal-cell.today { box-shadow: inset 0 -3px 0 var(--ink); }
+.cal-cell.today .dn { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2.5px; font-weight: 850; }
+.cal-cell.ovl { background: var(--warn-bg); box-shadow: inset 0 3px 0 var(--warn); }
+.cal-cell.today.ovl { box-shadow: inset 0 3px 0 var(--warn), inset 0 -3px 0 var(--ink); }
+.cal-cell.sel { background: var(--accent-soft); border: 2.5px solid var(--accent); }
+.cal-cell .dn { font-weight: 700; line-height: 1.2; }
+.cal-cell .bars { display: flex; gap: 2px; width: min(78%, 40px); height: 16px; }
+.cal-cell .bars i { flex: 1; position: relative; }
+.cal-cell .bars i::before { content: ""; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--zero); }
+.cal-cell .bars b { position: absolute; inset-inline: 12%; border-radius: 1px; }
+.cal-cell .tags { display: flex; align-items: center; gap: 2px; }
+.cal-cell .tags span { width: 7px; height: 7px; }
+.cal-list { display: grid; gap: 8px; }
+.cal-list-btn {
+  width: 100%; min-height: 48px; text-align: left; justify-content: space-between;
+  padding: 12px 14px; border: 1.5px solid var(--edge); border-radius: 12px; background: var(--panel);
+  display: grid; gap: 6px;
+}
+.cal-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.cal-list-vals { display: flex; flex-wrap: wrap; gap: 6px 14px; font-weight: 700; }
+.cal-list-btn.sel { border: 2.5px solid var(--accent); background: var(--accent-soft); }
+.cal-list-btn.today .cal-list-date { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2.5px; }
+
+.filters { display: grid; grid-template-columns: minmax(160px, 1.4fr) repeat(2, minmax(110px, 1fr)); gap: 8px; }
+.ym-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 6px; }
+.risk-list { display: grid; }
+.risk-item {
+  display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center;
+  border-block-start: 1px solid var(--line); padding: 12px 0;
+}
+.risk-item .when b { display: block; }
+.risk-item .when span { color: var(--muted); font-size: .875rem; }
+.risk-item .what { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.stat-cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+  gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+}
+.stat { padding: 10px 12px; background: var(--panel); min-width: 0; }
+.stat .k { color: var(--muted); font-weight: 650; font-size: .875rem; }
+.stat .v { font-size: 1.55rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.stat.big .v { color: var(--big); } .stat.is-small .v { color: var(--small); } .stat.warn .v { color: var(--warn); }
+svg .bar-big { fill: var(--big); } svg .bar-small { fill: var(--small); } svg .bar-ovl { fill: var(--warn); }
+
+.profile-list { display: grid; gap: 10px; }
+.profile-item { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border: 1px solid var(--edge); border-radius: 12px; padding: 12px; background: var(--panel); }
+.profile-item.active { border: 2px solid var(--accent); background: var(--accent-soft); }
+.profile-item .nm { font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.profile-item .nm strong { min-width: 0; }
+.profile-item .bd { color: var(--muted); }
+#formPanel { padding: 16px 0; border-block: 1px solid var(--line); }
+.form { display: grid; gap: 14px; }
+.form .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.form .g3 { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 8px; }
+.birth-group { border: 0; margin: 0; padding: 0; min-width: 0; }
+.birth-group legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+.birth-group .seg { margin-bottom: 10px; }
+.birth-group .g3 { margin-bottom: 8px; }
+.conv { border-radius: 10px; padding: 10px 12px; background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+.conv.err { background: var(--big-bg); color: var(--big); border-color: var(--big); font-weight: 650; }
+.field-error { color: var(--big); font-size: .875rem; font-weight: 650; }
+.field-error:empty { display: none; }
+.confirm { padding: 12px; border-radius: 12px; border: 1.5px solid var(--big); background: var(--big-bg); color: var(--ink); }
+textarea.io { display: block; min-height: 126px; resize: vertical; }
+.toast {
+  position: fixed; z-index: 20; pointer-events: none; left: 50%; bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px);
+  padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--panel); font-weight: 650;
+}
+details summary { min-height: 44px; padding-block: 8px; font-weight: 650; display: flex; align-items: center; }
+details.help { border-top: 1px solid var(--line); }
+details.help p, details.help li { color: var(--muted); }
+details.help ul, .install-steps { margin: 6px 0; padding-inline-start: 22px; }
+
+@media (min-width: 900px) {
+  .calendar-view { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; }
+}
+@media (max-width: 899px) {
+  .cal-guide { display: none; }
+  .cal-jump { display: inline-flex; justify-self: start; color: var(--accent); }
+}
+@media (max-width: 760px) {
+  .top .wrap { flex-direction: column; align-items: stretch; gap: 8px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tabs button { flex: 1 0 auto; padding: 6px 8px; font-size: .9375rem; }
+  main .wrap { gap: 14px; padding-top: 12px; }
+  .panel { padding: 16px; }
+  .profile-bar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 10px 12px; }
+  .profile-bar.is-single .profile-single { grid-column: 1; grid-row: 1; }
+  .profile-picker { display: contents; }
+  .profile-picker label { grid-column: 1; grid-row: 1; font-size: 1rem; }
+  .profile-bar > .btn { grid-column: 2; grid-row: 1; font-size: .9375rem; justify-self: end; }
+  .profile-picker select { grid-column: 1 / -1; grid-row: 2; }
+  .profile-copy { grid-column: 1 / -1; }
+  .overview, .overview .section-head { gap: 8px; }
+  .meter { padding: 12px; }
+  .chart-head { gap: 8px; }
+  .chart-head .seg button { padding-inline: 8px; font-size: .9375rem; }
+  .chart-head .month-nav { width: 100%; }
+  .lookup-results { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .tabs button { padding: 6px 6px; gap: 4px; font-size: .875rem; }
+  .tabs button .dr-ic { width: 18px; height: 18px; }
+}
+@media (max-width: 480px) {
+  .form .g2 { grid-template-columns: 1fr; }
+  .form .g3 { grid-template-columns: 1fr; }
+  .cal-panel { padding-inline: 10px; }
+  .cal { gap: 2px; }
+  .risk-item { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (forced-colors: active) {
+  :root { --dr-tint-op: 0; }
+  .tabs button[aria-selected="true"], .seg button[aria-pressed="true"], .cal-cell.sel, .cal-list-btn.sel {
+    outline: 2px solid Highlight; outline-offset: -2px;
+  }
+  .cal-cell.today { outline: 2px dashed CanvasText; outline-offset: -4px; }
+  .cal-cell.ovl { border-top-width: 4px; border-top-style: double; }
+  svg .zero, svg .today, svg .cursor { stroke: CanvasText; }
+  svg .curve { stroke: CanvasText; }
+  svg .selection-point, svg .mk-big { fill: Highlight; stroke: Canvas; }
+  svg .mk-small, svg .mk-ref { fill: Canvas; stroke: CanvasText; }
+  svg .ovl { fill: Canvas; stroke: Highlight; }
+  .lg-big { background: Highlight; border-color: Highlight; }
+  .lg-small { background: Canvas; border-color: CanvasText; }
+  .lg-ovl { background: Canvas; border-color: Highlight; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .iconbtn, .seg button, .cal-cell, .tabs button { transition: background-color .14s ease-out, border-color .14s ease-out; }
+}
+  </style>
+</head>
+<body>
+<svg class="svg-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="dr-today" viewBox="0 0 24 24"><path d="M 6.5 17.5 C 6.5 14.46 8.96 12 12 12 C 15.04 12 17.5 14.46 17.5 17.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="3.5" y1="17.5" x2="20.5" y2="17.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="12" y1="5.2" x2="12" y2="8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="5.8" y1="8.5" x2="7.6" y2="10.3" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="18.2" y1="8.5" x2="16.4" y2="10.3" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/></symbol>
+<symbol id="dr-today-sel" viewBox="0 0 24 24"><path class="dr-tint" d="M 6.5 17.5 C 6.5 14.46 8.96 12 12 12 C 15.04 12 17.5 14.46 17.5 17.5 Z" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><path d="M 6.5 17.5 C 6.5 14.46 8.96 12 12 12 C 15.04 12 17.5 14.46 17.5 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="3.5" y1="17.5" x2="20.5" y2="17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="12" y1="5.2" x2="12" y2="8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="5.8" y1="8.5" x2="7.6" y2="10.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="18.2" y1="8.5" x2="16.4" y2="10.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="dr-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><line x1="8" y1="3.2" x2="8" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="16" y1="3.2" x2="16" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="3.5" y1="10" x2="20.5" y2="10" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><circle cx="9" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="9" cy="17.3" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="17.3" r="1.15" fill="currentColor" stroke="none"/></symbol>
+<symbol id="dr-calendar-sel" viewBox="0 0 24 24"><rect class="dr-tint" x="3.5" y="5.5" width="17" height="15" rx="2.5" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><rect x="3.5" y="5.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="8" y1="3.2" x2="8" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="16" y1="3.2" x2="16" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><line x1="3.5" y1="10" x2="20.5" y2="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="13.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="9" cy="17.3" r="1.15" fill="currentColor" stroke="none"/><circle cx="15" cy="17.3" r="1.15" fill="currentColor" stroke="none"/></symbol>
+<symbol id="dr-transition" viewBox="0 0 24 24"><line x1="3.2" y1="12" x2="9" y2="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><line x1="15" y1="12" x2="20.8" y2="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M 4 19 C 7.6 19 9.4 15.2 12 12 C 14.6 8.8 16.4 5 20 5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.25" fill="currentColor" stroke="none"/></symbol>
+<symbol id="dr-transition-sel" viewBox="0 0 24 24"><path class="dr-tint" d="M 4 19 C 7.6 19 9.4 15.2 12 12 L 4 12 Z" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><path class="dr-tint" d="M 12 12 C 14.6 8.8 16.4 5 20 5 L 20 12 Z" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><line x1="3.2" y1="12" x2="9" y2="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><line x1="15" y1="12" x2="20.8" y2="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M 4 19 C 7.6 19 9.4 15.2 12 12 C 14.6 8.8 16.4 5 20 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.25" fill="currentColor" stroke="none"/></symbol>
+<symbol id="dr-stats" viewBox="0 0 24 24"><rect x="4.2" y="11" width="4" height="8.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><rect x="10" y="5.5" width="4" height="14" rx="1.2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><rect x="15.8" y="13.5" width="4" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><line x1="3" y1="19.5" x2="21" y2="19.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/></symbol>
+<symbol id="dr-stats-sel" viewBox="0 0 24 24"><rect class="dr-tint" x="4.2" y="11" width="4" height="8.5" rx="1.2" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><rect class="dr-tint" x="10" y="5.5" width="4" height="14" rx="1.2" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><rect class="dr-tint" x="15.8" y="13.5" width="4" height="6" rx="1.2" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><rect x="4.2" y="11" width="4" height="8.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><rect x="10" y="5.5" width="4" height="14" rx="1.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><rect x="15.8" y="13.5" width="4" height="6" rx="1.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="3" y1="19.5" x2="21" y2="19.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="dr-profile" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2.05"/><path d="M 5 19.5 C 5 15.9 8.1 14 12 14 C 15.9 14 19 15.9 19 19.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-profile-sel" viewBox="0 0 24 24"><circle class="dr-tint" cx="12" cy="8.2" r="3.7" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><path class="dr-tint" d="M 5 19.5 C 5 15.9 8.1 14 12 14 C 15.9 14 19 15.9 19 19.5 Z" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><circle cx="12" cy="8.2" r="3.7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M 5 19.5 C 5 15.9 8.1 14 12 14 C 15.9 14 19 15.9 19 19.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-chevron-left" viewBox="0 0 24 24"><path d="M 14.5 6.5 L 9 12 L 14.5 17.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-chevron-right" viewBox="0 0 24 24"><path d="M 9.5 6.5 L 15 12 L 9.5 17.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-today-jump" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><line x1="8" y1="3.2" x2="8" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="16" y1="3.2" x2="16" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="3.5" y1="10" x2="20.5" y2="10" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><circle cx="12" cy="15.2" r="2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="dr-date-pick" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><line x1="8" y1="3.2" x2="8" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="16" y1="3.2" x2="16" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="3.5" y1="10" x2="20.5" y2="10" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><rect x="13" y="12.8" width="4.2" height="4.2" rx="1" fill="currentColor" stroke="none"/></symbol>
+<symbol id="dr-grid-view" viewBox="0 0 24 24"><rect x="4" y="4" width="6.8" height="6.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><rect x="13.2" y="4" width="6.8" height="6.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><rect x="4" y="13.2" width="6.8" height="6.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/></symbol>
+<symbol id="dr-grid-view-sel" viewBox="0 0 24 24"><rect class="dr-tint" x="4" y="4" width="6.8" height="6.8" rx="1.5" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><rect class="dr-tint" x="13.2" y="4" width="6.8" height="6.8" rx="1.5" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><rect class="dr-tint" x="4" y="13.2" width="6.8" height="6.8" rx="1.5" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><rect class="dr-tint" x="13.2" y="13.2" width="6.8" height="6.8" rx="1.5" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><rect x="4" y="4" width="6.8" height="6.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><rect x="13.2" y="4" width="6.8" height="6.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><rect x="4" y="13.2" width="6.8" height="6.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
+<symbol id="dr-list-view" viewBox="0 0 24 24"><circle cx="5" cy="7.2" r="1.35" fill="currentColor" stroke="none"/><line x1="9" y1="7.2" x2="19.5" y2="7.2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><circle cx="5" cy="12" r="1.35" fill="currentColor" stroke="none"/><line x1="9" y1="12" x2="19.5" y2="12" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><circle cx="5" cy="16.8" r="1.35" fill="currentColor" stroke="none"/><line x1="9" y1="16.8" x2="19.5" y2="16.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/></symbol>
+<symbol id="dr-list-view-sel" viewBox="0 0 24 24"><rect class="dr-tint" x="3" y="4.5" width="18" height="15" rx="2.5" fill="currentColor" style="fill-opacity:var(--dr-tint-op,.14)" stroke="none"/><circle cx="5" cy="7.2" r="1.35" fill="currentColor" stroke="none"/><line x1="9" y1="7.2" x2="19.5" y2="7.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="5" cy="12" r="1.35" fill="currentColor" stroke="none"/><line x1="9" y1="12" x2="19.5" y2="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="5" cy="16.8" r="1.35" fill="currentColor" stroke="none"/><line x1="9" y1="16.8" x2="19.5" y2="16.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="dr-filter" viewBox="0 0 24 24"><line x1="4" y1="7" x2="7" y2="7" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="11" y1="7" x2="20" y2="7" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><circle cx="9" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2.05"/><line x1="4" y1="12" x2="13" y2="12" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="17" y1="12" x2="20" y2="12" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><circle cx="15" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="2.05"/><line x1="4" y1="17" x2="8" y2="17" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="12" y1="17" x2="20" y2="17" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2.05"/></symbol>
+<symbol id="dr-export-calendar" viewBox="0 0 24 24"><path d="M 19.5 11.8 L 19.5 8 C 19.5 6.62 18.38 5.5 17 5.5 L 6 5.5 C 4.62 5.5 3.5 6.62 3.5 8 L 3.5 17.5 C 3.5 18.88 4.62 20 6 20 L 11.5 20" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="8" y1="3.2" x2="8" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="15.5" y1="3.2" x2="15.5" y2="6.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="3.5" y1="10" x2="19.5" y2="10" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="14" y1="16.8" x2="20.5" y2="16.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><path d="M 17.5 13.8 L 20.5 16.8 L 17.5 19.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-export-table" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="3.5" y1="14.5" x2="20.5" y2="14.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><line x1="9.5" y1="4.5" x2="9.5" y2="19.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><line x1="15" y1="9.5" x2="15" y2="19.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+<symbol id="dr-export-data" viewBox="0 0 24 24"><path d="M 6.5 3.5 L 14 3.5 L 18.5 8 L 18.5 18.5 C 18.5 19.6 17.6 20.5 16.5 20.5 L 6.5 20.5 C 5.4 20.5 4.5 19.6 4.5 18.5 L 4.5 5.5 C 4.5 4.4 5.4 3.5 6.5 3.5 Z" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><path d="M 14 3.5 L 14 8 L 18.5 8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M 10.0 11.8 L 8.2 14.2 L 10.0 16.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/><path d="M 13.2 11.8 L 15.0 14.2 L 13.2 16.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><path d="M 15.5 8.5 L 15.5 5.5 C 15.5 4.4 14.6 3.5 13.5 3.5 L 6 3.5 C 4.9 3.5 4 4.4 4 5.5 L 4 14 C 4 15.1 4.9 16 6 16 L 8.5 16" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-paste" viewBox="0 0 24 24"><rect x="8.5" y="3.2" width="7" height="3.2" rx="1.2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linejoin="round"/><path d="M 8.5 5 L 6.5 5 C 5.4 5 4.5 5.9 4.5 7 L 4.5 18.5 C 4.5 19.6 5.4 20.5 6.5 20.5 L 17.5 20.5 C 18.6 20.5 19.5 19.6 19.5 18.5 L 19.5 7 C 19.5 5.9 18.6 5 17.5 5 L 15.5 5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="8.5" y1="11.5" x2="15.5" y2="11.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><line x1="8.5" y1="15.2" x2="13.5" y2="15.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+<symbol id="dr-backup-save" viewBox="0 0 24 24"><path d="M 4 14.5 L 4 17.5 C 4 18.88 5.12 20 6.5 20 L 17.5 20 C 18.88 20 20 18.88 20 17.5 L 20 14.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="4" x2="12" y2="14.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><path d="M 8 10.5 L 12 14.5 L 16 10.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-backup-restore" viewBox="0 0 24 24"><path d="M 4 14.5 L 4 17.5 C 4 18.88 5.12 20 6.5 20 L 17.5 20 C 18.88 20 20 18.88 20 17.5 L 20 14.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="15" x2="12" y2="4.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><path d="M 8 8.5 L 12 4.5 L 16 8.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-person-add" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="2.05"/><path d="M 3.5 19.2 C 3.5 15.9 6.2 14.2 9.5 14.2 C 12.8 14.2 15.5 15.9 15.5 19.2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="18.5" y1="8.5" x2="18.5" y2="14.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="15.5" y1="11.5" x2="21.5" y2="11.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/></symbol>
+<symbol id="dr-preview" viewBox="0 0 24 24"><path d="M 2.8 12 C 4.9 7.8 8.2 6 12 6 C 15.8 6 19.1 7.8 21.2 12 C 19.1 16.2 15.8 18 12 18 C 8.2 18 4.9 16.2 2.8 12 Z" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="currentColor" stroke-width="2.05"/></symbol>
+<symbol id="dr-check" viewBox="0 0 24 24"><path d="M 5 12.5 L 9.8 17.2 L 19.2 7.2" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-edit" viewBox="0 0 24 24"><path d="M 14.8 4.8 L 19.2 9.2 L 8.8 19.6 L 4.2 19.8 L 4.4 15.2 Z" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="12.5" y1="7.1" x2="16.9" y2="11.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+<symbol id="dr-delete" viewBox="0 0 24 24"><line x1="4.5" y1="7" x2="19.5" y2="7" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><path d="M 9.2 7 L 9.2 4.8 C 9.2 4.3 9.6 3.9 10.1 3.9 L 13.9 3.9 C 14.4 3.9 14.8 4.3 14.8 4.8 L 14.8 7" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><path d="M 6.5 7 L 7.4 18.6 C 7.5 19.6 8.3 20.3 9.3 20.3 L 14.7 20.3 C 15.7 20.3 16.5 19.6 16.6 18.6 L 17.5 7" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="10.2" y1="10.5" x2="10.5" y2="16.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><line x1="13.8" y1="10.5" x2="13.5" y2="16.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></symbol>
+<symbol id="dr-bell" viewBox="0 0 24 24"><path d="M 18 15.2 L 18 10.2 C 18 6.9 15.3 4.5 12 4.5 C 8.7 4.5 6 6.9 6 10.2 L 6 15.2 L 4 17.2 L 20 17.2 Z" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><path d="M 10.2 19.5 C 10.6 20.3 11.25 20.7 12 20.7 C 12.75 20.7 13.4 20.3 13.8 19.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-retry" viewBox="0 0 24 24"><path d="M 19.2 12 C 19.2 15.98 15.98 19.2 12 19.2 C 8.02 19.2 4.8 15.98 4.8 12 C 4.8 8.02 8.02 4.8 12 4.8 C 14.5 4.8 16.7 6.05 18 8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><path d="M 14.5 8.5 L 18.5 8.5 L 18.5 4.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-undo" viewBox="0 0 24 24"><path d="M 9 7.5 L 5 11.5 L 9 15.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><path d="M 5 11.5 L 14.5 11.5 C 17.26 11.5 19.5 13.74 19.5 16.5 C 19.5 17.9 18.9 19.1 18 19.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-update" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="2.05"/><line x1="12" y1="7.6" x2="12" y2="15.4" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><path d="M 8.8 12.4 L 12 15.6 L 15.2 12.4" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="dr-close" viewBox="0 0 24 24"><line x1="6.5" y1="6.5" x2="17.5" y2="17.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><line x1="17.5" y1="6.5" x2="6.5" y2="17.5" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/></symbol>
+<symbol id="dr-warning" viewBox="0 0 24 24"><path d="M 10.6 4.8 L 3.4 17.4 C 2.8 18.45 3.55 19.75 4.75 19.75 L 19.25 19.75 C 20.45 19.75 21.2 18.45 20.6 17.4 L 13.4 4.8 C 12.8 3.75 11.2 3.75 10.6 4.8 Z" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="9.6" x2="12" y2="13.8" fill="none" stroke="currentColor" stroke-width="2.05" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.05" fill="currentColor" stroke="none"/></symbol>
+</defs>
+</svg>
+<a class="skip btn" href="#main">본문으로 건너뛰기</a>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <a class="brand-home" href="./" aria-label="데이리듬 소개 페이지로 이동">
+        <img src="assets/mascot/mascot-portrait-128.png" width="40" height="40" alt="" decoding="async" onerror="this.hidden=true">
+        <h1>데이리듬</h1>
+      </a>
+    </div>
+    <nav aria-label="주 메뉴">
+      <div class="tabs" role="tablist" aria-label="바이오리듬 화면">
+        <button type="button" role="tab" id="tab-home" data-tab="home" aria-controls="view-home" aria-selected="true"><svg class="dr-ic ic-def" aria-hidden="true" focusable="false"><use href="#dr-today"/></svg><svg class="dr-ic ic-sel" aria-hidden="true" focusable="false"><use href="#dr-today-sel"/></svg><span>오늘</span></button>
+        <button type="button" role="tab" id="tab-cal" data-tab="cal" aria-controls="view-cal" aria-selected="false" tabindex="-1"><svg class="dr-ic ic-def" aria-hidden="true" focusable="false"><use href="#dr-calendar"/></svg><svg class="dr-ic ic-sel" aria-hidden="true" focusable="false"><use href="#dr-calendar-sel"/></svg><span>달력</span></button>
+        <button type="button" role="tab" id="tab-risk" data-tab="risk" aria-controls="view-risk" aria-selected="false" tabindex="-1"><svg class="dr-ic ic-def" aria-hidden="true" focusable="false"><use href="#dr-transition"/></svg><svg class="dr-ic ic-sel" aria-hidden="true" focusable="false"><use href="#dr-transition-sel"/></svg><span>전환일</span></button>
+        <button type="button" role="tab" id="tab-stats" data-tab="stats" aria-controls="view-stats" aria-selected="false" tabindex="-1"><svg class="dr-ic ic-def" aria-hidden="true" focusable="false"><use href="#dr-stats"/></svg><svg class="dr-ic ic-sel" aria-hidden="true" focusable="false"><use href="#dr-stats-sel"/></svg><span>통계</span></button>
+        <button type="button" role="tab" id="tab-profiles" data-tab="profiles" aria-controls="view-profiles" aria-selected="false" tabindex="-1"><svg class="dr-ic ic-def" aria-hidden="true" focusable="false"><use href="#dr-profile"/></svg><svg class="dr-ic ic-sel" aria-hidden="true" focusable="false"><use href="#dr-profile-sel"/></svg><span>프로필</span></button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap">
+    <div id="saveErrorBanner" class="banner err" role="alert" hidden>
+      <div class="banner-main">
+        <svg class="dr-ic dr-ic-20 banner-ic" aria-hidden="true" focusable="false"><use href="#dr-warning"/></svg>
+        <div class="banner-copy">
+          <strong id="saveErrorTitle">저장하지 못했어요</strong>
+          <p id="saveErrorMsg">입력한 내용은 그대로 남아 있어요.</p>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn danger" id="saveRetryBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-retry"/></svg><span>다시 저장</span></button>
+        <button type="button" class="btn" id="saveDismissBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-close"/></svg><span>닫기</span></button>
+      </div>
+    </div>
+
+    <div id="tabConflictBanner" class="banner err" role="alert" hidden>
+      <div class="banner-main">
+        <svg class="dr-ic dr-ic-20 banner-ic" aria-hidden="true" focusable="false"><use href="#dr-warning"/></svg>
+        <div class="banner-copy">
+          <strong>다른 탭에서 변경 사항이 먼저 저장됐어요</strong>
+          <p id="tabConflictMsg">다른 탭의 최신 내용을 불러오거나, 현재 화면의 내용으로 덮어쓸 수 있어요. 덮어쓰면 다른 탭에서 바꾼 내용은 사라져요.</p>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="conflictReloadBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-retry"/></svg><span>최신 내용 불러오기</span></button>
+        <button type="button" class="btn danger" id="conflictOverwriteBtn" hidden>현재 내용으로 덮어쓰기</button>
+        <button type="button" class="btn" id="conflictDismissBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-close"/></svg><span>닫기</span></button>
+      </div>
+    </div>
+
+    <div id="updateBanner" class="banner info" role="status" hidden>
+      <div class="banner-main">
+        <svg class="dr-ic dr-ic-20 banner-ic" aria-hidden="true" focusable="false"><use href="#dr-update"/></svg>
+        <div class="banner-copy">
+          <strong>새 버전이 준비됐어요</strong>
+          <p id="updateMsg">지금 업데이트하면 최신 버전을 바로 쓸 수 있어요. 저장된 프로필은 그대로 유지돼요.</p>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="applyUpdateBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-update"/></svg><span>지금 바로 업데이트</span></button>
+        <button type="button" class="btn" id="dismissUpdateBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-close"/></svg><span>나중에</span></button>
+      </div>
+    </div>
+
+    <div id="corruptBanner" class="corrupt-box" role="alert" hidden>
+      <div class="corrupt-head">
+        <svg class="dr-ic dr-ic-20" aria-hidden="true" focusable="false"><use href="#dr-warning"/></svg>
+        <h2 id="corruptTitle">저장된 데이터를 불러올 수 없어요</h2>
+      </div>
+      <p id="corruptHelp">원본 데이터는 기기에 그대로 남아 있어요. 원본을 복사하거나 백업 파일로 복원한 뒤, 필요할 때만 데이터를 지워 주세요.</p>
+      <div class="row">
+        <button type="button" class="btn" id="corruptCopyBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-copy"/></svg><span>원본 복사</span></button>
+        <button type="button" class="btn primary" id="corruptRestoreBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-backup-restore"/></svg><span>백업 파일로 복원</span></button>
+        <button type="button" class="btn danger" id="corruptResetAskBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-delete"/></svg><span>저장된 데이터 지우기</span></button>
+      </div>
+      <div id="corruptResetConfirm" class="confirm stack" hidden>
+        <p><strong>기기에 저장된 데이터를 모두 지우고 새로 시작할까요?</strong> 삭제하면 되돌릴 수 없어요.</p>
+        <div class="row">
+          <button type="button" class="btn danger" id="corruptResetYes"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-delete"/></svg><span>지우기</span></button>
+          <button type="button" class="btn" id="corruptResetNo">취소</button>
+        </div>
+      </div>
+      <textarea class="io" id="corruptRawBox" hidden readonly aria-label="읽지 못한 원본 데이터"></textarea>
+    </div>
+
+    <div class="panel profile-bar" id="profileBar" hidden>
+      <div class="profile-picker">
+        <label for="profileSel">프로필</label>
+        <select class="control" id="profileSel" aria-describedby="profileNote"></select>
+      </div>
+      <div class="profile-single" id="profileSingle">
+        <span class="muted small">프로필</span>
+        <span class="profile-full-name" id="profileSingleName"></span>
+      </div>
+      <div class="profile-copy">
+        <span class="profile-full-name" id="profileNote" hidden></span>
+      </div>
+      <button type="button" class="btn" id="profileAction"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-profile"/></svg><span>프로필 관리</span></button>
+    </div>
+
+    <div id="exampleBanner" class="banner ex" hidden>
+      <div class="banner-main">
+        <svg class="dr-ic dr-ic-20 banner-ic" aria-hidden="true" focusable="false"><use href="#dr-preview"/></svg>
+        <div class="banner-copy">
+          <strong id="exampleTitle">예시 화면을 보고 있어요</strong>
+          <p id="exampleDesc">1985년 음력 3월 12일 기준 예시예요. 기기에 저장되거나 알림에 연동되지 않아요.</p>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary" id="exampleRegisterBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-person-add"/></svg><span>내 생년월일 등록</span></button>
+        <button type="button" class="btn" id="exampleExitBtn" hidden><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-close"/></svg><span>예시 닫기</span></button>
+      </div>
+    </div>
+
+    <div class="empty stack" id="noData" hidden>
+      <div class="empty-scene">
+        <img class="empty-mascot" id="emptyMascot" src="assets/mascot/mascot-welcome.png" width="148" height="148" alt="" decoding="async" onerror="this.dataset.failed='1';this.hidden=true">
+        <span class="empty-warn-ic" id="emptyWarnIcon" aria-hidden="true" hidden><svg class="dr-ic"><use href="#dr-warning"/></svg></span>
+      </div>
+      <h2 id="emptyTitle">등록된 프로필이 없어요</h2>
+      <p id="emptyHelp" class="muted">이름과 생년월일을 등록하고 오늘의 리듬을 확인해 보세요.</p>
+      <div class="row">
+        <button type="button" class="btn primary" id="emptyAction"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-person-add"/></svg><span>생년월일 등록</span></button>
+        <button type="button" class="btn" id="emptyExample"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-preview"/></svg><span>예시 보기</span></button>
+      </div>
+    </div>
+
+    <section class="view" id="view-home" role="tabpanel" aria-labelledby="tab-home" tabindex="0" data-view="home">
+      <div class="view-content">
+        <div class="overview">
+          <div class="section-head">
+            <div class="today-heading">
+              <h2 id="todayHeading" tabindex="-1">오늘의 리듬</h2>
+              <span class="profile-title-tag" id="todayProfileChip" hidden></span>
+            </div>
+            <p class="date" id="todayLabel"></p>
+          </div>
+          <div class="today-grid" id="todayGrid"></div>
+          <p class="muted">생년월일을 바탕으로 계산한 참고용 지수예요.</p>
+        </div>
+
+        <details class="alert" id="alertBox" open hidden>
+          <summary id="alertHeading">다가오는 전환일</summary>
+          <ul id="alertList"></ul>
+          <div class="row">
+            <button type="button" class="btn" id="alertToRisk"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-transition"/></svg><span>전환일 전체 보기</span></button>
+          </div>
+        </details>
+
+        <div class="panel stack chart-panel">
+          <div class="chart-head">
+            <h2>리듬 그래프</h2>
+            <div class="seg" role="group" aria-label="그래프 기간">
+              <button type="button" data-range="1" aria-pressed="true">1개월</button>
+              <button type="button" data-range="3" aria-pressed="false">3개월</button>
+              <button type="button" data-range="6" aria-pressed="false">6개월</button>
+            </div>
+            <div class="month-nav" role="group" aria-label="그래프 달 이동">
+              <button type="button" class="iconbtn prev" id="chartPrev" aria-label="그래프 이전 달"><svg class="dr-ic dr-ic-20" aria-hidden="true" focusable="false"><use href="#dr-chevron-left"/></svg></button>
+              <span class="range-lab num" id="rangeLabel" role="status"></span>
+              <button type="button" class="iconbtn" id="chartNext" aria-label="그래프 다음 달"><svg class="dr-ic dr-ic-20" aria-hidden="true" focusable="false"><use href="#dr-chevron-right"/></svg></button>
+              <button type="button" class="btn" id="chartToday" aria-label="그래프에서 오늘로 이동"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-today-jump"/></svg><span>오늘로</span></button>
+            </div>
+          </div>
+          <div class="chart-scroll" id="chartScroll">
+            <svg id="chart" role="img" aria-label="신체, 감정, 지성 바이오리듬 그래프"></svg>
+          </div>
+          <p class="muted small" id="chartScrollHint" hidden>그래프를 좌우로 움직여 다른 날짜를 볼 수 있어요.</p>
+          <div class="chart-legends">
+            <div class="legend" role="group" aria-label="그래프에 표시할 리듬">
+              <label><input type="checkbox" id="showPhy" checked><span class="sample-line c-phy" aria-hidden="true"></span><span>신체<wbr><span class="num-unit">(23일 주기)</span></span></label>
+              <label><input type="checkbox" id="showEmo" checked><span class="sample-line c-emo" aria-hidden="true"></span><span>감정<wbr><span class="num-unit">(28일 주기)</span></span></label>
+              <label><input type="checkbox" id="showInt" checked><span class="sample-line c-int" aria-hidden="true"></span><span>지성<wbr><span class="num-unit">(33일 주기)</span></span></label>
+            </div>
+            <div class="legend small">
+              <span class="k"><span class="lg-big" aria-hidden="true"></span>상승 전환</span>
+              <span class="k"><span class="lg-small" aria-hidden="true"></span>하강 전환</span>
+              <span class="k"><span class="lg-ovl" aria-hidden="true"></span>겹친 날</span>
+              <span class="k">지수 −100~+100</span>
+            </div>
+          </div>
+          <div class="readout-wrap">
+            <div class="day-nav">
+              <h3>선택한 날</h3>
+              <span class="chip ref" id="chartFollowBadge">오늘</span>
+              <div class="date-ctrl">
+                <button class="btn" type="button" id="chartDayPrev" aria-label="하루 전"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-chevron-left"/></svg><span>이전 날</span></button>
+                <label class="sr-only" for="chartDatePick">날짜 선택</label>
+                <input class="control" type="date" id="chartDatePick">
+                <button class="btn" type="button" id="chartDayNext" aria-label="하루 뒤"><span>다음 날</span><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-chevron-right"/></svg></button>
+              </div>
+            </div>
+            <div class="readout" id="readout" role="status"></div>
+            <p class="muted small">그래프를 누르거나 날짜를 선택하면 그날의 지수와 다음 전환일이 표시돼요.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-cal" role="tabpanel" aria-labelledby="tab-cal" tabindex="0" data-view="cal" hidden>
+      <div class="view-content calendar-view">
+        <div class="panel stack cal-panel">
+          <div class="section-head" id="calProfileHead" hidden>
+            <span class="profile-title-tag" id="calProfileChip"></span>
+          </div>
+          <div class="month-nav cal-head" role="group" aria-label="달력 달 이동">
+            <button type="button" class="iconbtn prev" id="calPrev" aria-label="달력 이전 달"><svg class="dr-ic dr-ic-20" aria-hidden="true" focusable="false"><use href="#dr-chevron-left"/></svg></button>
+            <h2><span id="calTitle" role="status"></span></h2>
+            <button type="button" class="iconbtn" id="calNext" aria-label="달력 다음 달"><svg class="dr-ic dr-ic-20" aria-hidden="true" focusable="false"><use href="#dr-chevron-right"/></svg></button>
+            <button type="button" class="btn" id="calToday" aria-label="달력에서 오늘로 이동"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-today-jump"/></svg><span>오늘로</span></button>
+          </div>
+          <div class="cal-toolbar">
+            <div class="seg" role="group" aria-label="보기 방식">
+              <button type="button" id="calModeGrid" aria-pressed="true"><svg class="dr-ic dr-ic-18 ic-def" aria-hidden="true" focusable="false"><use href="#dr-grid-view"/></svg><svg class="dr-ic dr-ic-18 ic-sel" aria-hidden="true" focusable="false"><use href="#dr-grid-view-sel"/></svg><span>달력</span></button>
+              <button type="button" id="calModeList" aria-pressed="false"><svg class="dr-ic dr-ic-18 ic-def" aria-hidden="true" focusable="false"><use href="#dr-list-view"/></svg><svg class="dr-ic dr-ic-18 ic-sel" aria-hidden="true" focusable="false"><use href="#dr-list-view-sel"/></svg><span>날짜 목록</span></button>
+            </div>
+            <div class="date-ctrl">
+              <button type="button" class="btn" id="calDayPrev" aria-label="하루 전"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-chevron-left"/></svg><span>이전 날</span></button>
+              <label class="sr-only" for="calDatePick">날짜 선택</label>
+              <input class="control" type="date" id="calDatePick">
+              <button type="button" class="btn" id="calDayNext" aria-label="하루 뒤"><span>다음 날</span><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-chevron-right"/></svg></button>
+            </div>
+          </div>
+          <p class="muted cal-guide">날짜를 선택하면 그날의 세 가지 지수를 바로 확인할 수 있어요.</p>
+          <button type="button" class="btn cal-jump" id="calJump" aria-controls="calDetail">상세 보기</button>
+          <p class="sr-only" id="calKeys">방향키로 날짜를 이동하고 엔터 키로 선택할 수 있어요.</p>
+          <div class="cal" id="calGrid" role="group" aria-label="월 달력 날짜 선택" aria-describedby="calKeys"></div>
+          <div class="cal-list" id="calDayList" hidden></div>
+          <div class="legend small" id="calGridLegend">
+            <span class="k"><span class="lg-big" aria-hidden="true"></span>상승 전환 (채운 원)</span>
+            <span class="k"><span class="lg-small" aria-hidden="true"></span>하강 전환 (빈 원)</span>
+            <span class="k"><span class="lg-ovl" aria-hidden="true"></span>겹친 날 (상단 선·사각)</span>
+          </div>
+          <p class="muted small" id="calGridBarHint">날짜 안 막대는 왼쪽부터 신체, 감정, 지성이며 가운데 선 위는 양수(+), 아래는 음수(−)예요.</p>
+        </div>
+        <div class="panel stack">
+          <div class="section-head">
+            <h2 id="calDetailHeading" tabindex="-1">선택한 날</h2>
+            <span class="chip ref" id="calFollowBadge">오늘</span>
+          </div>
+          <div class="readout" id="calDetail" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-risk" role="tabpanel" aria-labelledby="tab-risk" tabindex="0" data-view="risk" hidden>
+      <div class="view-content">
+        <div class="panel stack">
+          <div class="section-head">
+            <h2>전환일</h2>
+            <span class="profile-title-tag" id="riskProfileChip" hidden></span>
+          </div>
+          <p class="muted">지수가 0을 지나는 날을 전환일이라고 해요. 선택한 기간과 조건 그대로 파일로 저장할 수 있어요.</p>
+          <div class="filters">
+            <div class="field">
+              <span class="field-label">시작 연·월</span>
+              <div class="ym-row">
+                <label class="sr-only" for="riskYear">시작 연도</label>
+                <input class="control" id="riskYear" type="text" inputmode="numeric" maxlength="4" placeholder="예: 2026" aria-describedby="riskError">
+                <label class="sr-only" for="riskMonth">시작 월</label>
+                <select class="control" id="riskMonth" aria-describedby="riskError"></select>
+              </div>
+            </div>
+            <label class="field">기간
+              <select id="riskSpan">
+                <option value="1">1개월</option><option value="3" selected>3개월</option><option value="6">6개월</option><option value="12">12개월</option>
+              </select>
+            </label>
+            <label class="field">종류
+              <select id="riskFilter">
+                <option value="all">전체</option><option value="big">상승 전환만</option><option value="ovl">겹친 날만</option>
+              </select>
+            </label>
+          </div>
+          <p id="riskError" class="field-error" role="alert"></p>
+          <div class="row" id="riskErrorActions" hidden>
+            <button type="button" class="btn" id="riskRevertYear"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-undo"/></svg><span>이전 기준으로 되돌리기</span></button>
+          </div>
+          <div class="row" id="riskSummary" role="status"></div>
+          <details class="help">
+            <summary>전환일 파일 저장 및 복사</summary>
+            <div class="stack export-options">
+              <ul class="export-guide">
+                <li><b>캘린더 파일 (.ics)</b>: 이름과 전환일 일정·지수가 포함돼요. 공유 캘린더에 등록하면 다른 사람에게 보일 수 있으며, 알림 시각은 캘린더 앱에서 확인해 주세요.</li>
+                <li><b>표 파일 (.csv) · 표 복사</b>: 이름·날짜·출생 후 일수·지수가 포함돼요. 일수로 생년월일을 추정할 수 있으니 공유 시 주의해 주세요.</li>
+                <li><b>전환일 데이터 (.json)</b>: 이름·생년월일·전환일 결과가 포함되며, 프로필 백업 복원에는 사용할 수 없어요.</li>
+              </ul>
+              <div class="row">
+                <button class="btn primary" type="button" data-export="ics"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-export-calendar"/></svg><span>캘린더 파일 저장 (.ics)</span></button>
+                <button class="btn" type="button" data-export="csv"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-export-table"/></svg><span>표 파일 저장 (.csv)</span></button>
+                <button class="btn" type="button" data-export="json"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-export-data"/></svg><span>전환일 데이터 저장 (.json)</span></button>
+                <button class="btn" type="button" data-export="copy"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-copy"/></svg><span>표 복사</span></button>
+              </div>
+              <textarea class="io" id="exportBox" hidden readonly aria-label="내보낸 전환일 데이터"></textarea>
+            </div>
+          </details>
+          <div class="risk-list" id="riskList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-stats" role="tabpanel" aria-labelledby="tab-stats" tabindex="0" data-view="stats" hidden>
+      <div class="view-content">
+        <div class="panel stack">
+          <div class="section-head">
+            <div class="row">
+              <h2>연간 전환일 통계</h2>
+              <span class="profile-title-tag" id="statsProfileChip" hidden></span>
+            </div>
+            <div class="row" role="group" aria-label="통계 연도 이동">
+              <button type="button" class="iconbtn prev" id="yearPrev" aria-label="이전 해"><svg class="dr-ic dr-ic-20" aria-hidden="true" focusable="false"><use href="#dr-chevron-left"/></svg></button>
+              <b class="num" id="yearLabel" role="status"></b>
+              <button type="button" class="iconbtn" id="yearNext" aria-label="다음 해"><svg class="dr-ic dr-ic-20" aria-hidden="true" focusable="false"><use href="#dr-chevron-right"/></svg></button>
+            </div>
+          </div>
+          <p class="muted">전환일과 겹친 날은 <b>날짜 수(일)</b>, 상승·하강과 리듬별 수치는 <b>횟수(건)</b> 기준이에요.</p>
+          <div class="stat-cards" id="statCards"></div>
+          <div class="tbl-scroll" role="region" aria-label="월별 전환일 그래프" tabindex="0">
+            <svg id="statChart" role="img" aria-label="월별 전환일 막대그래프. 아래 월별 상세 표에서도 같은 값을 확인할 수 있어요."></svg>
+          </div>
+          <div class="legend small">
+            <span class="k"><span class="lg-big" aria-hidden="true"></span>상승 전환 (건)</span>
+            <span class="k"><span class="lg-small" aria-hidden="true"></span>하강 전환 (건)</span>
+            <span class="k"><span class="lg-ovl" aria-hidden="true"></span>겹친 날 (일)</span>
+          </div>
+        </div>
+        <div class="panel stack">
+          <h2 id="monthHeading">월별 상세</h2>
+          <div class="tbl-scroll" role="region" aria-label="월별 상세 표" tabindex="0">
+            <table class="dtable" id="monthTable" aria-labelledby="monthHeading"></table>
+          </div>
+        </div>
+        <div class="panel stack">
+          <h2 id="yearHeading">연도별 비교</h2>
+          <p class="muted">선택한 연도 앞뒤 2년을 함께 보여줘요.</p>
+          <div class="tbl-scroll" role="region" aria-label="연도별 비교 표" tabindex="0">
+            <table class="dtable" id="yearTable" aria-labelledby="yearHeading"></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-profiles" role="tabpanel" aria-labelledby="tab-profiles" tabindex="0" data-view="profiles" hidden>
+      <div class="view-content">
+        <div class="panel stack">
+          <div class="section-head">
+            <h2 id="profilesHeading" tabindex="-1">프로필 관리 <span class="small muted" id="profileCount"></span></h2>
+            <button class="btn primary" type="button" id="addProfile"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-person-add"/></svg><span>프로필 추가</span></button>
+          </div>
+          <div class="stack" id="formPanel" hidden>
+            <h3 id="formTitle">프로필 추가</h3>
+            <form class="form" id="pform" aria-labelledby="formTitle" novalidate>
+              <div class="g2">
+                <div class="field">
+                  <label for="fName">이름 또는 별명</label>
+                  <input id="fName" required maxlength="20" placeholder="예: 민수" aria-describedby="fNameError">
+                  <span id="fNameError" class="field-error" role="alert"></span>
+                </div>
+                <label class="field">
+                  <span class="field-label">메모 <span class="small muted">(선택)</span></span>
+                  <input id="fMemo" maxlength="12" placeholder="예: 본인, 첫째">
+                </label>
+              </div>
+              <fieldset class="birth-group">
+                <legend>생년월일</legend>
+                <div class="seg" role="group" aria-label="달력 종류">
+                  <button type="button" data-cal="solar" aria-pressed="true">양력</button>
+                  <button type="button" data-cal="lunar" aria-pressed="false">음력</button>
+                </div>
+                <div class="g3">
+                  <label class="field">
+                    <span class="field-label">출생 연도 <span class="small muted" id="fYearHint">네 자리 예: 1985</span></span>
+                    <input id="fY" type="text" inputmode="numeric" maxlength="4" placeholder="1985" required aria-describedby="fYearHint fConv">
+                  </label>
+                  <label class="field">월<select id="fM" required aria-describedby="fConv"></select></label>
+                  <label class="field">일<select id="fD" required aria-describedby="fConv"></select></label>
+                </div>
+                <label class="switch" id="leapWrap" hidden><input type="checkbox" id="fLeap"><span>윤달로 입력 <span class="small muted" id="leapHint"></span></span></label>
+                <p class="conv" id="fConv" role="status"></p>
+              </fieldset>
+              <div class="row">
+                <button class="btn primary" type="submit" id="fSave"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-check"/></svg><span>저장하고 시작하기</span></button>
+                <button class="btn" type="button" id="fCancel">취소</button>
+              </div>
+            </form>
+          </div>
+          <div class="profile-list" id="profileList"></div>
+        </div>
+
+        <div class="panel stack">
+          <h2>알림</h2>
+          <p class="muted">앱을 열 때 하루 한 번, 다가오는 전환일을 알려드려요. 잠금 화면 알림에는 이름이나 생년월일이 표시되지 않아요.</p>
+          <label class="switch"><input type="checkbox" id="nOn">앱 내 전환일 안내</label>
+          <div class="form">
+            <div class="g2">
+              <label class="field">알림 기간
+                <select id="nLead">
+                  <option value="1">앞으로 1일 이내</option>
+                  <option value="3">앞으로 3일 이내</option>
+                  <option value="7">앞으로 7일 이내</option>
+                  <option value="14">앞으로 14일 이내</option>
+                </select>
+              </label>
+              <label class="field">종류
+                <select id="nType"><option value="all">상승·하강 전환 모두</option><option value="big">상승 전환만</option><option value="ovl">겹친 날만</option></select>
+              </label>
+            </div>
+            <label class="switch"><input type="checkbox" id="nAllProfiles">모든 프로필 전환일 함께 보기</label>
+            <label class="switch" id="nDeviceWrap"><input type="checkbox" id="nDevice">기기 알림 받기</label>
+            <div class="row">
+              <button type="button" class="btn" id="nPush"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-bell"/></svg><span>기기 알림 허용하기</span></button>
+              <p class="muted" id="nPushState" role="status"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel stack">
+          <h2>백업 및 복원</h2>
+          <p class="muted">프로필과 알림 설정을 파일로 백업하거나 복원할 수 있어요. 이름과 생년월일이 포함되니 안전하게 보관해 주세요. (전환일 내보내기 파일로는 복원할 수 없어요.)</p>
+          <div class="row">
+            <button type="button" class="btn" id="bkSave"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-backup-save"/></svg><span>백업 파일 저장 (.json)</span></button>
+            <button type="button" class="btn" id="bkChoose"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-backup-restore"/></svg><span>백업 파일로 복원</span></button>
+            <input type="file" id="bkFile" accept=".json,application/json" aria-label="복원할 백업 파일" hidden>
+            <button type="button" class="btn" id="bkCopy"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-copy"/></svg><span>백업 텍스트 복사</span></button>
+            <button type="button" class="btn" id="bkPaste" aria-expanded="false" aria-controls="bkPasteBox"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-paste"/></svg><span>백업 텍스트로 복원</span></button>
+          </div>
+          <div class="stack" id="bkPasteBox" hidden>
+            <label class="field">백업 텍스트<textarea class="io" id="bkText" placeholder="복사해 둔 백업 텍스트를 붙여넣어 주세요"></textarea></label>
+            <div class="row"><button class="btn primary" type="button" id="bkApply"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-check"/></svg><span>복원 내용 확인하기</span></button></div>
+          </div>
+          <p id="bkError" class="field-error" role="alert"></p>
+          <div id="bkConfirm" class="confirm stack" hidden></div>
+          <textarea class="io" id="bkOut" hidden readonly aria-label="복사할 백업 텍스트"></textarea>
+        </div>
+
+        <div class="panel stack">
+          <h2>앱 설치 · 오프라인 사용</h2>
+          <div id="installBox" class="stack"></div>
+          <p id="offlineState" class="muted" role="status"></p>
+          <div class="row" id="offlineUpdateRow" hidden>
+            <button type="button" class="btn primary" id="offlineUpdateBtn"><svg class="dr-ic dr-ic-18" aria-hidden="true" focusable="false"><use href="#dr-update"/></svg><span>지금 업데이트</span></button>
+          </div>
+          <details class="help">
+            <summary>계산 기준과 용어</summary>
+            <ul>
+              <li>양력 생년월일부터 조회 날짜까지의 일수로 계산해요. 리듬은 <span class="num-unit">신체(23일 주기)</span>, <span class="num-unit">감정(28일 주기)</span>, <span class="num-unit">지성(33일 주기)</span> 세 가지예요.</li>
+              <li>지수는 −100에서 +100 사이의 참고용 수치이며, 태어난 날 모두 0으로 시작해요.</li>
+              <li><b>전환일</b>은 지수가 0을 지나는 날을 뜻해요. 올라가면 <b>상승 전환</b>(큰 위험일), 내려가면 <b>하강 전환</b>(작은 위험일)이라고 해요.</li>
+              <li>두 가지 이상의 리듬이 같은 날 0을 지나면 <b>겹친 날</b>로 표시해요.</li>
+              <li>음력 생일은 한국천문연구원 기준 자료(<code>korean-lunar-calendar</code>, MIT)로 양력(음력 1000.01.01~2050.11.18)으로 변환해 계산해요.</li>
+              <li>지수와 단계는 일상 참고용 지표이며, 건강 상태를 측정하거나 진단한 값이 아니에요.</li>
+            </ul>
+          </details>
+          <p class="small muted"><a href="./">데이리듬 소개 페이지</a> · <a href="./privacy.html#policy">개인정보 처리방침</a> · <a href="./privacy.html#contact">문의하기</a></p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" hidden aria-hidden="true"></div>
+<div id="statusMessage" class="sr-only" role="status"></div>
+<script>/*! korean-lunar-calendar 0.4.0 | MIT License | (c) usingsky | 한국천문연구원 기준 음양력 자료 */
+(function(e,t){typeof exports==`object`&&typeof module<`u`?module.exports=t():typeof define==`function`&&define.amd?define([],t):(e=typeof globalThis<`u`?globalThis:e||self,e.KoreanLunarCalendar=t())})(this,function(){var e={KOREAN_LUNAR_MIN_VALUE:10000101,KOREAN_LUNAR_MAX_VALUE:20501118,KOREAN_SOLAR_MIN_VALUE:10000213,KOREAN_SOLAR_MAX_VALUE:20501231,KOREAN_LUNAR_BASE_YEAR:1e3,SOLAR_LUNAR_DAY_DIFF:43,LUNAR_SMALL_MONTH_DAY:29,LUNAR_BIG_MONTH_DAY:30,SOLAR_SMALL_YEAR_DAY:365,SOLAR_BIG_YEAR_DAY:366,SOLAR_DAYS:[31,28,31,30,31,30,31,31,30,31,30,31,29],KOREAN_CHEONGAN:[44049,51012,48337,51221,47924,44592,44221,49888,51076,44228].map(e=>String.fromCharCode(e)),KOREAN_GANJI:[51088,52629,51064,47896,51652,49324,50724,48120,49888,50976,49696,54644].map(e=>String.fromCharCode(e)),KOREAN_GAPJA_UNIT:[45380,50900,51068].map(e=>String.fromCharCode(e)),CHINESE_CHEONGAN:[30002,20057,19993,19969,25098,24049,24218,36763,22764,30328].map(e=>String.fromCharCode(e)),CHINESE_GANJI:[23376,19985,23493,21359,36784,24051,21320,26410,30003,37193,25100,20133].map(e=>String.fromCharCode(e)),CHINESE_GAPJA_UNIT:[24180,26376,26085].map(e=>String.fromCharCode(e)),INTERCALATION_STR:[50980,38287].map(e=>String.fromCharCode(e)),KOREAN_LUNAR_DATA:[2194016855,2197734699,2193886506,2194017621,3271595437,2193884522,2194016621,2197837021,3267626157,2193885773,2197827149,2193885990,3271600982,2194016981,2193883994,2197842298,3267758427,2193884315,2197834395,2193885771,3271674533,2193884842,2194016981,2197852893,3267625653,2194016599,2197705902,2194017431,3267626571,2197759306,2194017705,2197857974,3267757677,2193883758,2197907758,2193885486,3267628182,2197835157,2193886538,2197867881,3267627864,2194148715,2197918315,2193883741,3267627307,2197838507,2193885845,2193886026,3271696043,2193883861,2197927258,2194015419,3267625563,2197845303,2193884459,2193884821,3271571285,2193884842,2198063797,2193883765,3267626166,2197850718,2193885782,2193886502,3271581350,2194017621,2193884586,2197822826,3267758445,2197861551,2193884317,2193885773,3271589165,2193885862,2194017109,2197833173,3267625818,2194016605,2197885299,2193884251,3271596623,2193884747,2193885861,2197842793,3267757749,2193883866,2197826230,2194016567,3271476375,2194017431,2193884747,2197718698,3267759525,2193884596,2198030957,2193883822,3267628641,2197826862,2193886358,2197855565,2193886538,2194017637,2197906837,2194015581,3267625581,2197826141,2193885483,2197858967,3267627669,2193886026,2197850970,2194016981,3267757403,2197832375,2193884247,2193884459,3271564587,2193884821,2197853997,2193884586,3267758773,2197837037,2193884342,2194016855,3271504974,2193886502,2197929618,2194017621,3267626410,2197850554,2194016621,2193884334,3271576221,2193885773,2193886501,2197827365,3267627860,2198056297,2193883866,2194016605,3271648411,2193884315,2193885771,2197834571,3267626661,2197863251,2193884852,2194016950,3271657814,2194016663,2193884311,2197833367,3267626315,2197735077,2194017701,2193884588,3271797429,2193883758,2193885486,2197843118,3267628182,2193886538,2197827402,2194017621,3271603563,2194015579,2193883741,2197846333,3267627303,2193885845,2197904661,2193886026,3267758933,2197885653,2194015451,2197721694,3267758679,2193884459,2197842603,2193884821,3267626666,2197830570,2194016949,2197861559,3267626158,2194016855,2197714222,2193886502,3267759763,2197837525,2193884586,2194016693,3271566701,2193884334,2197924429,2193885773,3267628326,2197843301,2193886034,2194017642,3271567066,2194016605,2197931165,2193884315,3267627595,2197850795,2193884837,2193886036,3271576500,2194016950,2194016603,2197824823,3267626135,2197853775,2193884491,2193884837,3271653061,2193884588,2194016950,2197895278,3267627310,2197867671,2193886358,2193886538,3271593386,2194017109,2193884522,2197969627,3267625565,2193885486,2197826859,2193885845,3271597389,2193885994,2194017109,2197845365,3267626202,2194016859,2197833047,2193884459,3271674515,2193884819,2193884842,2197850842,3267758821,2193884342,2197834414,2194016855,3267626279,2197759270,2194017875,2197857995,3267626410,2194015661,2197906605,2193884334,3267627598,2197835085,2193886502,2197863763,3267627858,2194017130,2197919082,2194015575,3267626141,2197903899,2193885771,2193885861,3271564965,2193886034,2197863258,2194016950,3267758427,2197841079,2193884311,2193884747,3271571275,2193884837,2197862067,2193884588,3267758774,2197914285,2193884318,2193885773,3271581003,2193885989,2193886034,2197892690,3267758938,2197858654,2194016603,2193884315,3271584343,2193885771,2193885861,2197834661,3267626708,2197867222,2194016950,2194016567,2197849247,2193884311,2193884747,2197706442,3267759525,2193884586,2197822828,2194016878,3271604527,2193885486,2193886358,2197847381,3267628362,2194017621,2197894485,2193884522,3267758701,2197822045,2193885483,2197850715,3267627669,2193885994,2197904170,2194016981,3267626202,2197822650,2194016855,2197853487,3267626279,2193884819,2197845683,2193884842,3267758773,2197828981,2193884342,2197867111,3267627566,2193886486,2197851798,2193886538,3267759530,2197837290,2194015597,2193884334,3271632989,2193885741,2197859607,2193885861,3267627858,2197847412,2194016986,2194015581,3271570747,2193884251,2193885739,2197887531,3267627685,2197855061,2193884850,2194016982,3271644470,2194016567,2193884247,2197830231,3267626283,2197727910,2194017685,2193884586,3271654060,2194016878,2193884462,2197830830,3267627606,2197863723,2193886506,2194017621,3271595437,2193884522,2194016877,2197837149,3267626283,2193885837,2197827157,2193885994,3271600982,2194016981,2193884378,2197842554,3267758679,2193884443,2197899799,2193884755,3271673513,2193884586,2194016949,2197852861,3267625654,2194016823,2197706030,2193886486,2194017867,2197698386,2194017706,2197927348,3267757421,2193883822,2197846589,2193885741,3267628309,2197835157,2193886034,2197867369,3267758810,2194015581,2197918299,2193884251,3267627563,2197838507,2193885845,2193886034,3271564970,2194016950,2197865819,2194015415,3267626071,2197845303,2193884459,2193884821,3271640725,2193884586,2197867189,2194016878,3267626158,2197850718,2193885782,2193886506,3271585450,2194017621,2193884522,2197891418,3267758429,2197861551,2193884315,2193885773,3271589165,2193885994,2194017109,2197833173,3267625690,2194016603,2197885271,2193884315,3271596623,2193884747,2193884841,2197842666,3267757749,2193883830,2197826222,2194016567,3271537814,2193886358,2194017867,2197714610,3267759530,2194015661,2197828461,2193883758,3267627310,2197826861,2193886357,2197855565,3267627850,2194017129,2197906778,2194015579,3267625565,2197826139,2193885483,2197858967,3267626645,2193885002,2197850970,2194016950,3267757371,2197832375,2193883735,2193884459,3271564587,2193884821,2197853869,2193884586,3267758773,2197837037,2193884334,2194016855,3271504974,2193886506,2197929364,2194017109,2193884522,2197846394,2194016605,2193884334,3271576219,2193885773,2193886501,2197887658,3267758933,2197853549,2193883866,2194016603,3271578807,2193884311,2193885771,2197834571,3267626665,2197867221,2194015669,2193883830,3271592286,2194016559,2193884311,2197702294,3267628362,2197868197,2194017641,2194015597,3271664309,2193883758,2193885486,2197843117,3267628181,2193886538,2197827402,2194017113,3271607661,2194015579,2193883741,2197846331,3267627307,2193885845,2197904149,2193884874,3267758805,2197885622,2194015419,2197852767,3267625559,2193884459,2197711530,2194017941,3267626666,2197830570,2194016949,2197861559,3267626158,2194016855,2197714221,2193886502,3267759509,2197837269,2193884522,2194016621,3271566685,2193884334,2197858895,2193885773,3267628325,2197843305,2194017109,2193883994,3271568058,2194016603,2197931163,2193884311,3267627595,2197850923,2193884837,2193884884,3271772853,2193883830,2194016567,2197824815,3267626135,2197722702,2193886538,2194017957,3271648937,2194015597,2193883830,2197895262,3267627310,2197863575,2193885845,2193886538,3271593386,2194017101,2194015595,2197832411,3267625565,2193885485,2197826859,2193885845,3271596877,2193884842,2194016981,2197841269,3267757243,2193883739,2197894231,2193884459,3271539348,2194017941,2193884842,2197850842,3267758517,2193884342,2197834414,2194016847,3267495206,2197892390,2194017621,2197923241,3267626346,2194016621,2197906589,2193884318,3267627597,2197835085,2193886501,2197863763,3267627860,2194017114,2197915994,2194016603,3267626139,2197834391,2193885771,2193885861,3271564965,2193884884,2197994203,2193883830,3267758391,2197841071,2193884311,2193884747,3271440202,2194017701,2197862069,2194015597,3267625646,2197846334,2193885486,2193886358,3271646485,2193886538,2194017701,2197894485,3267626346,2197846650,2194016861,2193885485,3271584427,2193885845,2193886026,2197834666,3267758805,2193884506,2197891258,2194016859,3271587127,2193884459,2193884819,2197903125,3267626666,2194016981,2197829045,2193884342,3271592542,2193885774,2193886502,2197843622,3267628370,2194017706,2197898858,2194015597,3267626158,2197830301,2193885773,2197847339,3267627813,2193886546,2197904724,2194017114,3267757405,2197828955,2193884315,2197845591,2193885771,2193885861,2197842789,2193884882,3267758810,2197833142,2194016567,2193884311,3271571095,2193884749,2197714602,2194017701,3267626410,2197838572,2194016942,2193885486,3271572782,2193886358,2197916997,2193886538,3267759445,2197906837,2193884522,2194016877,3271574877,2193884461,2193885845,2197896341,3267627850,2197912394,2194016981,2193884506,3271645754,2194016859,2193884459,2197899799,3267626643,2197853867,2193884842,2194016949,3271582965,2193884342,2194016855,2197701934,3267628310,2194017939,2197698386,2194017706,3271652778,2194015597,2193884334,2197903901,3267627565,2193886485,2197835173,2193886034,3271597418,2194016986,2194015581,2197906075,3267626075,2193885739,2197838635,2193885845,3267627858,2197891762,2194016982,2197910870,3267757367,2193884247,2197837399,2193884459,3267626645,2197829525,2193884586,2197858998,3267758701,2193884334,2197842542,2193885782,3267628330,2197839530,2194017621,2193884586,3271572330,2194016877,2197845181,2193884331,3267627661,2197839189,2193885994,2194017109,3271574997,2193884378,2194016605,2197824855,3267626139,2197842583,2193884747,2193884841,2197834666,2194015925,2193883834,2197826230,3267758391,2197710126,2193886486,2194017867,3271448274,2194017705,2194015669,2197828461,3267625646,2193885742,2197827117,2193886357,3271585109,2193886034,2194017129,2197833178,3267757405,2193883741,2197830235,2193885739,3271654027,2193885845,2193886026,2197904170,3267758805,2194015579,2197832375,2193883735,3271595311,2193884459,2193884821,2197841621,3267626410,2194016949,2197833069,2193884334,3267758679,2197763158,2193886506,2197913226,3267759445,2193884586,2197838554,2194016605,3267626158,2197834411,2193885773,2197851435,3267627817,2194017109,2197845365,2193883866,3267758429,2197837015,2193884315,2193885771,3271637579,2193884841,2197850841,2194015925,3267625654,2197903670,2194016567,2193884311,3271444118,2193886794,2197860006,2194017705,3267757485,2197906093,2193883822,2193885486,3271580845,2193886357,2193886538,2197896522,3267758953,2197845370,2194015579,2193883741,3271579995,2193885483,2193885845,2197835157,3267627850,2194017109,2197825237,2194015579,3271582327,2193883735,2193884459,2197707434,3267759765,2193884842,2197830570,2194016949,2197849277,2193884334,2194016855,2197706061,3267628326,2194017685,2197898837,2193884522,3267758509,2197824861,2193884334,2197842523,3267627597,2193886501,2197839273,2194017109,3267626346,2197826266,2194016605,2197845179,3267626139,2193885771,2197838667,2193884841,3267627732,2197965749,2193883830,2194016603,3271566647,2193884311,2197710422,2193886794,3267759781,2197903017,2194015669,2193883830,3271637166,2193885486,2197912717,2193886357,3267628362,2197908874,2194017129,2194015597,3271639643,2193883741,2193885485,2197826859,3267627669,2197847381,2193886026,2194017109,3271644501,2194015451,2193883739,2197895255,3267626283,2197850779,2193884821,2193884842,3271584490,2194016949,2193884342,2197834414,3267758679,2193884455,2197698342,2194017685,3271587509,2193884522,2194016685,2197837021,3267626158,2193885774,2197835085,2193886501,3271593305,2193886036,2194017642,2197907802,3267758427,2193884315,2197834395,2193885771,3271600935,2193884837,2193884884,2197973877,3267625654,2194016603,2197836983,2193884311,3267626571,2197698378,2194017957,2197849817,3267757485,2193883830,2197838190,2193885486,3267628182,2197835413,2193886538,2194017701,3271567189,2193884524,2197977787,2193883741,3267627309,2197839019,2193885845,2193886026,3271637834,2194017109,2197853533,2193884346,3267758683,2197837143,2193884459,2193885845,3271576469,2193884842,2194016981,2197825205,3267626166,2197842542,2194016855,2193884455,3271448230,2194017683,2193884586,2197830506,3267758445,2197861551,2193884334,2193885773,3271650573,2193886501,2193886546,2197839316,3267758954,2194016621,2197824859,2193884315,3271588439,2193885771,2193885989,2197904165,3267626708,2194016986,2197895350]},t={YEAR_CHEONGAN:6,YEAR_GANJI:0,MONTH_CHEONGAN:3,MONTH_GANJI:1,DAY_CHEONGAN:4,DAY_GANJI:2};return class{constructor(){this.cumulativeLunarYearDays=new Map,this.cumulativeSolarYearDays=new Map,this.solarCalendar={year:0,month:0,day:0},this.lunarCalendar={year:0,month:0,day:0,intercalation:!1};let e=new Date;this.setSolarDate(e.getFullYear(),e.getMonth()+1,e.getDate())}getLunarData(t){return e.KOREAN_LUNAR_DATA[t-e.KOREAN_LUNAR_BASE_YEAR]}getLunarIntercalationMonth(e){return e>>12&15}getLunarYearDays(e){return this.getLunarData(e)>>17&511}getLunarMonthDays(t,n,r){let i=this.getLunarData(t);return(r&&this.getLunarIntercalationMonth(i)===n?(i>>16&1)>0:(i>>12-n&1)>0)?e.LUNAR_BIG_MONTH_DAY:e.LUNAR_SMALL_MONTH_DAY}getLunarDaysBeforeBaseYear(e){return this.accumulateYearDays(e,this.cumulativeLunarYearDays,e=>this.getLunarYearDays(e))}getLunarDaysBeforeBaseMonth(t,n,r){let i=0;if(t>=e.KOREAN_LUNAR_BASE_YEAR&&n>0){for(let e=1;e<n+1;e++)i+=this.getLunarMonthDays(t,e,!1);if(r){let e=this.getLunarIntercalationMonth(this.getLunarData(t));e>0&&e<n+1&&(i+=this.getLunarMonthDays(t,e,!0))}}return i}getLunarAbsDays(e,t,n,r){let i=this.getLunarDaysBeforeBaseYear(e-1)+this.getLunarDaysBeforeBaseMonth(e,t-1,!0)+n;return r&&this.getLunarIntercalationMonth(this.getLunarData(e))===t&&(i+=this.getLunarMonthDays(e,t,!1)),i}isSolarIntercalationYear(e){return(e>>30&1)>0}getSolarYearDays(t){return this.isSolarIntercalationYear(this.getLunarData(t))?e.SOLAR_BIG_YEAR_DAY:e.SOLAR_SMALL_YEAR_DAY}getSolarMonthDays(t,n){return n===2&&this.isSolarIntercalationYear(this.getLunarData(t))?e.SOLAR_DAYS[12]:e.SOLAR_DAYS[n-1]}getSolarDaysBeforeBaseYear(e){return this.accumulateYearDays(e,this.cumulativeSolarYearDays,e=>this.getSolarYearDays(e))}accumulateYearDays(t,n,r){let i=n.get(t);if(i!==void 0)return i;let a=e.KOREAN_LUNAR_BASE_YEAR,o=n.get(t-1),s=0;if(o!==void 0&&t>a)s=o+r(t);else for(let e=a;e<t+1;e++)s+=r(e);return n.set(t,s),s}getSolarDaysBeforeBaseMonth(e,t){let n=0;for(let r=1;r<t+1;r++)n+=this.getSolarMonthDays(e,r);return n}getSolarAbsDays(t,n,r){return this.getSolarDaysBeforeBaseYear(t-1)+this.getSolarDaysBeforeBaseMonth(t,n-1)+r-e.SOLAR_LUNAR_DAY_DIFF}setSolarDateByLunarDate(e,t,n,r){let i=this.getLunarAbsDays(e,t,n,r),a=i<this.getSolarAbsDays(e+1,1,1)?e:e+1,o=0,s=0;for(let e=12;e>0;e--){let t=this.getSolarAbsDays(a,e,1);if(i>=t){o=e,s=i-t+1;break}}this.solarCalendar={year:a,month:o,day:s}}setLunarDateBySolarDate(e,t,n){let r=this.getSolarAbsDays(e,t,n),i=r>=this.getLunarAbsDays(e,1,1,!1)?e:e-1,a=0,o=0,s=!1;for(let e=12;e>0;e--)if(r>=this.getLunarAbsDays(i,e,1,!1)){a=e,this.getLunarIntercalationMonth(this.getLunarData(i))===e&&(s=r>=this.getLunarAbsDays(i,e,1,!0)),o=r-this.getLunarAbsDays(i,a,1,s)+1;break}this.lunarCalendar={year:i,month:a,day:o,intercalation:s}}checkValidDate(t,n,r,i,a){let o=!1;if(!Number.isInteger(r)||!Number.isInteger(i)||!Number.isInteger(a))return!1;let s=r*1e4+i*100+a;if((t?e.KOREAN_LUNAR_MIN_VALUE:e.KOREAN_SOLAR_MIN_VALUE)<=s&&(t?e.KOREAN_LUNAR_MAX_VALUE:e.KOREAN_SOLAR_MAX_VALUE)>=s&&i>0&&i<13&&a>0){if(t&&n&&this.getLunarIntercalationMonth(this.getLunarData(r))!==i)return!1;let e=t?this.getLunarMonthDays(r,i,n):this.getSolarMonthDays(r,i);if(!t&&r===1582&&i===10&&a>4&&a<15)return!1;a<=e&&(o=!0)}return o}setLunarDate(e,t,n,r){let i=!1;return this.checkValidDate(!0,r,e,t,n)&&(this.lunarCalendar={year:e,month:t,day:n,intercalation:r&&this.getLunarIntercalationMonth(this.getLunarData(e))===t},this.setSolarDateByLunarDate(e,t,n,r),i=!0),i}setSolarDate(e,t,n){let r=!1;return this.checkValidDate(!1,!1,e,t,n)&&(this.solarCalendar={year:e,month:t,day:n},this.setLunarDateBySolarDate(e,t,n),r=!0),r}computeGapJa(){let n=this.lunarCalendar,r=this.getLunarAbsDays(n.year,n.month,n.day,!!n.intercalation);if(r<=0)return{cheongan:{year:0,month:0,day:0},ganji:{year:0,month:0,day:0}};let i=e.KOREAN_LUNAR_BASE_YEAR,a=e.KOREAN_CHEONGAN.length,o=e.KOREAN_GANJI.length,s=n.month+12*(n.year-i);return{cheongan:{year:(n.year+t.YEAR_CHEONGAN-i)%a,month:(s+t.MONTH_CHEONGAN)%a,day:(r+t.DAY_CHEONGAN)%a},ganji:{year:(n.year+t.YEAR_GANJI-i)%o,month:(s+t.MONTH_GANJI)%o,day:(r+t.DAY_GANJI)%o}}}getGapJaIndex(){return this.computeGapJa()}getGapja(t){let n=this.getGapJaIndex(),r=t?e.CHINESE_CHEONGAN:e.KOREAN_CHEONGAN,i=t?e.CHINESE_GANJI:e.KOREAN_GANJI,a=t?e.CHINESE_GAPJA_UNIT:e.KOREAN_GAPJA_UNIT,o=t?`${e.INTERCALATION_STR[1]}${e.CHINESE_GAPJA_UNIT[1]}`:`${e.INTERCALATION_STR[0]}${e.KOREAN_GAPJA_UNIT[1]}`;return{year:`${r[n.cheongan.year]}${i[n.ganji.year]}${a[0]}`,month:`${r[n.cheongan.month]}${i[n.ganji.month]}${a[1]}`,day:`${r[n.cheongan.day]}${i[n.ganji.day]}${a[2]}`,intercalation:this.lunarCalendar.intercalation?o:``}}getKoreanGapja(){return this.getGapja()}getChineseGapja(){return this.getGapja(!0)}getLunarCalendar(){return{...this.lunarCalendar}}getSolarCalendar(){return{...this.solarCalendar}}}});
+</script>
+<script>
+(function(){
+"use strict";
+/* ---------- 기본 상수 ---------- */
+var RH = [
+  {key:"phy", name:"신체", short:"신", P:23, cls:"phy"},
+  {key:"emo", name:"감정", short:"감", P:28, cls:"emo"},
+  {key:"int", name:"지성", short:"지", P:33, cls:"int"}
+];
+var DOW = ["일","월","화","수","목","금","토"];
+var LS_KEY = "dayrhythm-v1";
+var MAX_BACKUP_BYTES = 2 * 1024 * 1024;
+var MAX_PROFILES = 200;
+var $ = function(s, r){ return (r||document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function icSvg(name, cls){ return '<svg class="dr-ic '+(cls||"dr-ic-18")+'" aria-hidden="true" focusable="false"><use href="#dr-'+name+'"/></svg>'; }
+function setBtn(el, iconName, text, cls){
+  if(!el) return;
+  el.innerHTML = (iconName ? icSvg(iconName, cls||"dr-ic-18") : "") + "<span>"+esc(text)+"</span>";
+}
+function pad(n){ return (n<10?"0":"")+n; }
+function clipRunes(s, max){ return Array.from(String(s)).slice(0, max).join(""); }
+function utf8Bytes(s){ return new TextEncoder().encode(String(s)).length; }
+function isPlainObj(x){ return !!x && typeof x==="object" && !Array.isArray(x); }
+
+/* ---------- 날짜: 정수 일번호(UTC 기준)로 계산 ---------- */
+function dn(y,m,d){ return Math.round(Date.UTC(y,m-1,d)/864e5); }
+function fromDn(n){ var t=new Date(n*864e5); return {y:t.getUTCFullYear(), m:t.getUTCMonth()+1, d:t.getUTCDate(), w:t.getUTCDay()}; }
+function todayDn(){ var t=new Date(); return dn(t.getFullYear(), t.getMonth()+1, t.getDate()); }
+function fmt(n){ var o=fromDn(n); return o.y+"."+pad(o.m)+"."+pad(o.d); }
+function longDate(n){
+  var o=fromDn(n);
+  return o.y+"년 "+o.m+"월 "+o.d+"일 "+DOW[o.w]+"요일";
+}
+function shortDate(n, withYear){
+  var o=fromDn(n);
+  return (withYear?o.y+"년 ":"")+o.m+"월 "+o.d+"일("+DOW[o.w]+")";
+}
+function iso(n){ var o=fromDn(n); return o.y+"-"+pad(o.m)+"-"+pad(o.d); }
+function parseIso(s){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");
+  if(!m) return null;
+  var n=dn(+m[1],+m[2],+m[3]);
+  return iso(n)===s ? n : null;
+}
+function monthStart(n){ var o=fromDn(n); return dn(o.y,o.m,1); }
+function addMonths(n, k){ var o=fromDn(n); var y=o.y, m=o.m+k; while(m>12){m-=12;y++;} while(m<1){m+=12;y--;} return dn(y,m,1); }
+function daysInMonth(y,m){ return new Date(Date.UTC(y,m,0)).getUTCDate(); }
+
+/* ---------- 음력 변환 (한국천문연구원 기준 자료) ---------- */
+var KLC = new KoreanLunarCalendar();
+function lunarToSolar(y,m,d,leap){
+  if(!KLC.setLunarDate(y,m,d,!!leap)) return null;
+  var s=KLC.getSolarCalendar(); return {y:s.year, m:s.month, d:s.day};
+}
+function solarToLunar(y,m,d){
+  if(!KLC.setSolarDate(y,m,d)) return null;
+  var l=KLC.getLunarCalendar(); return {y:l.year, m:l.month, d:l.day, leap:!!l.intercalation};
+}
+function isLeapMonth(y,m){
+  return KLC.setLunarDate(y,m,1,true) && KLC.getLunarCalendar().intercalation;
+}
+function lunarMonthDays(y,m,leap){
+  if(y<1000||y>2050||m<1||m>12) return 0;
+  if(leap&&!isLeapMonth(y,m)) return 0;
+  if(y===2050){
+    if(m===11) return leap?0:18;
+    if(m===12) return 0;
+  }
+  if(KLC.setLunarDate(y,m,30,!!leap)) return 30;
+  if(KLC.setLunarDate(y,m,29,!!leap)) return 29;
+  return 0;
+}
+function lunarStr(l){ return "음력 "+l.y+"."+pad(l.m)+"."+pad(l.d)+(l.leap?" (윤달)":""); }
+
+/* ---------- 바이오리듬 계산 ---------- */
+function value(P, t){ return Math.sin(2*Math.PI*t/P); }
+/* 경과일 t(0=출생일)의 하루 [t, t+1) 안에 0선 교차가 있으면 전환일.
+   교차 시점 = kP/2. k 짝수 → 하강에서 상승(상승 전환 / big), k 홀수 → 상승에서 하강(하강 전환 / small).
+   k=0(출생일)은 시작 기준점이라 전환일이 아님. */
+function critical(P, t){
+  if(t<0) return null;
+  var k=Math.ceil(2*t/P);
+  if(k*P/2 < t+1){
+    if(k===0) return {type:"ref", k:0, at:0};
+    return {type: (k%2===0)?"big":"small", k:k, at:k*P/2};
+  }
+  return null;
+}
+function dayInfo(birth, n){
+  var t=n-birth, list=[], vals={};
+  RH.forEach(function(r){
+    vals[r.key]= t<0? null : value(r.P,t);
+    var c=critical(r.P,t);
+    if(c && c.type!=="ref") list.push({r:r, type:c.type, at:c.at});
+  });
+  var bigN=list.filter(function(x){return x.type==="big";}).length;
+  return {n:n, t:t, vals:vals, crit:list, ovl:list.length>=2, big:bigN>0, isBirth:t===0};
+}
+function nextCritical(P, t){
+  var k=Math.max(1, Math.floor(2*t/P)+1);
+  for(;;){ var day=Math.floor(k*P/2); if(day>=t) return {day:day, type:(k%2===0)?"big":"small"}; k++; }
+}
+function riskDays(birth, from, to){
+  var out=[];
+  for(var n=Math.max(from,birth+1); n<=to; n++){ var di=dayInfo(birth,n); if(di.crit.length) out.push(di); }
+  return out;
+}
+
+/* ---------- 상태 및 저장 검증 ---------- */
+function uid(){ return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function defaultSettings(){ return { notify:true, lead:3, ntype:"all", allProfiles:false, device:false }; }
+function emptyState(){ return { v:1, activeId:null, profiles:[], settings:defaultSettings() }; }
+function sampleProfile(){
+  return {id:"ex1", name:"예시 프로필", memo:"", cal:"lunar", leap:false, y:1985, m:3, d:12, example:true};
+}
+function solarOf(p){
+  if(!p || !Number.isInteger(p.y) || !Number.isInteger(p.m) || !Number.isInteger(p.d)) return null;
+  if(p.cal==="lunar"){
+    if(p.y<1000||p.y>2050||p.m<1||p.m>12||p.d<1) return null;
+    if(p.leap && !isLeapMonth(p.y,p.m)) return null;
+    var s=lunarToSolar(p.y,p.m,p.d,!!p.leap);
+    return s ? dn(s.y,s.m,s.d) : null;
+  }
+  if(p.cal==="solar"){
+    if(p.y<1000||p.y>9999||p.m<1||p.m>12||p.d<1||p.d>daysInMonth(p.y,p.m)) return null;
+    return dn(p.y,p.m,p.d);
+  }
+  return null;
+}
+function validateStateObj(raw){
+  if(!isPlainObj(raw)) return {ok:false, error:"백업 파일 형식이 맞지 않아요."};
+  if("v" in raw && raw.v!==1) return {ok:false, error:"현재 앱에서 지원하지 않는 백업 버전이에요. (v"+raw.v+")"};
+  if(!Array.isArray(raw.profiles)) return {ok:false, error:"프로필 목록이 없는 백업 파일이에요."};
+  if(raw.profiles.length > MAX_PROFILES) return {ok:false, error:"프로필은 최대 "+MAX_PROFILES+"명까지 복원할 수 있어요."};
+
+  var seenIds=new Set(), keptIds=[], profiles=[];
+  for(var i=0;i<raw.profiles.length;i++){
+    var p=raw.profiles[i];
+    if(!isPlainObj(p) || typeof p.name!=="string" || !p.name.trim()){
+      return {ok:false, error:(i+1)+"번째 프로필의 이름이 비어 있거나 올바르지 않아요."};
+    }
+    if(p.cal!=="solar" && p.cal!=="lunar"){
+      return {ok:false, error:(i+1)+"번째 프로필의 양력·음력 구분이 올바르지 않아요."};
+    }
+    if(!Number.isInteger(p.y) || !Number.isInteger(p.m) || !Number.isInteger(p.d)){
+      return {ok:false, error:(i+1)+"번째 프로필의 생년월일 형식이 올바르지 않아요."};
+    }
+    var leap = p.cal==="lunar" && p.leap===true;
+    if(p.cal==="solar" && p.leap===true){
+      return {ok:false, error:(i+1)+"번째 프로필이 양력인데 윤달로 설정되어 있어요."};
+    }
+    if(solarOf({cal:p.cal, y:p.y, m:p.m, d:p.d, leap:leap})===null){
+      return {ok:false, error:(i+1)+"번째 프로필의 생년월일("+p.y+"."+pad(p.m)+"."+pad(p.d)+(leap?" 윤달":"")+")은 존재하지 않는 날짜예요."};
+    }
+    var rawId = (typeof p.id==="string" && p.id.trim()) ? p.id.trim() : null;
+    if(rawId && !seenIds.has(rawId)){
+      seenIds.add(rawId);
+      keptIds.push(rawId);
+    } else {
+      keptIds.push(null);
+    }
+  }
+  var legacySeq=1;
+  for(var j=0;j<raw.profiles.length;j++){
+    var p2=raw.profiles[j];
+    var id=keptIds[j];
+    if(!id){
+      while(seenIds.has("legacy-"+legacySeq)) legacySeq++;
+      id="legacy-"+legacySeq;
+      seenIds.add(id);
+    }
+    var kept={
+      id:id,
+      name:clipRunes(p2.name.trim(), 20),
+      memo:clipRunes(String(p2.memo!=null?p2.memo:(p2.rel!=null?p2.rel:"")).trim(), 12),
+      cal:p2.cal,
+      leap:p2.cal==="lunar" && p2.leap===true,
+      y:p2.y, m:p2.m, d:p2.d,
+      example:p2.example===true
+    };
+    if(typeof p2.notify==="boolean") kept.notify=p2.notify;
+    profiles.push(kept);
+  }
+
+  /* 본인(selfId), 알림 대상(notify), 다른 사람 알림(others)은 iPhone 앱에서 정한다. 여기서는 쓰지 않고 그대로 돌려준다.
+     selfId가 없으면 iPhone 앱이 본인을 짐작하고, null이면 본인이 없다는 뜻이라 둘을 구분해 둔다. */
+  var self=profiles.find(function(x){ return x.id===raw.selfId; });
+  if(self) profiles=[self].concat(profiles.filter(function(x){ return x!==self; }));
+
+  var activeId = (typeof raw.activeId==="string" && profiles.some(function(x){ return x.id===raw.activeId; }))
+    ? raw.activeId : (profiles.length ? profiles[0].id : null);
+  var srcSet = isPlainObj(raw.settings) ? raw.settings : {};
+  var leadNum = Number(srcSet.lead);
+  var settings = {
+    notify: srcSet.notify!==false,
+    lead: [1,3,7,14].includes(leadNum) ? leadNum : 3,
+    ntype: ["all","big","ovl"].includes(srcSet.ntype) ? srcSet.ntype : "all",
+    allProfiles: srcSet.allProfiles===true,
+    device: srcSet.device===true
+  };
+  if(typeof srcSet.others==="boolean") settings.others=srcSet.others;
+  var data={ v:1, activeId:activeId, profiles:profiles, settings:settings };
+  if("selfId" in raw) data.selfId = self ? self.id : null;
+  return {ok:true, data:data};
+}
+
+function parseBackupText(text){
+  if(typeof text!=="string") return {ok:false, error:"백업 내용을 불러올 수 없어요."};
+  if(utf8Bytes(text) > MAX_BACKUP_BYTES) return {ok:false, error:"2MB 이하의 백업 파일을 선택해 주세요."};
+  var clean = text.charCodeAt(0)===0xFEFF ? text.slice(1) : text;
+  if(!clean.trim()) return {ok:false, error:"백업 파일이 비어 있어요."};
+  var parsed;
+  try{ parsed=JSON.parse(clean); }catch(e){
+    return {ok:false, error:"백업 파일을 읽을 수 없어요. 파일이 손상되었거나 형식이 바뀐 것 같아요."};
+  }
+  if(!isPlainObj(parsed)) return {ok:false, error:"데이리듬 백업 형식이 아니에요."};
+  if(parsed.kind==="transitions" || (Array.isArray(parsed.days) && !("data" in parsed) && !Array.isArray(parsed.profiles))){
+    return {ok:false, error:"전환일 내보내기 파일이에요. 프로필 탭에서 만든 백업 파일을 선택해 주세요."};
+  }
+  if("app" in parsed && parsed.app!=="dayrhythm"){
+    return {ok:false, error:"데이리듬 백업 파일이 아니에요."};
+  }
+  if("version" in parsed && parsed.version!==1){
+    return {ok:false, error:"현재 앱에서 지원하지 않는 백업 버전이에요. (버전 "+parsed.version+")"};
+  }
+  var payload = "data" in parsed ? parsed.data : parsed;
+  return validateStateObj(payload);
+}
+
+var state = emptyState();
+var storageState = { status:"empty", lastRaw:null, corruptRaw:null };
+var previewExample = false;
+var pendingRetry = null;
+var pendingConflict = null;
+var ui = { tab:"home" };
+
+function loadInitialState(){
+  var raw=null;
+  try{ raw=localStorage.getItem(LS_KEY); }catch(e){
+    storageState={ status:"unreadable", lastRaw:null, corruptRaw:null };
+    state=emptyState();
+    return;
+  }
+  if(raw===null){
+    storageState={ status:"empty", lastRaw:null, corruptRaw:null };
+    state=emptyState();
+    return;
+  }
+  try{
+    var parsed=JSON.parse(raw);
+    var res=validateStateObj(parsed);
+    if(res.ok){
+      state=res.data;
+      storageState={ status:"ok", lastRaw:raw, corruptRaw:null };
+    } else {
+      state=emptyState();
+      storageState={ status:"corrupt", lastRaw:null, corruptRaw:raw };
+    }
+  }catch(e){
+    state=emptyState();
+    storageState={ status:"corrupt", lastRaw:null, corruptRaw:raw };
+  }
+}
+loadInitialState();
+
+function hideToast(){
+  clearTimeout(toastT);
+  $("#toast").hidden=true;
+  $("#toast").textContent="";
+}
+function showSaveError(msg, retryFn){
+  hideToast();
+  pendingRetry=retryFn||null;
+  $("#saveErrorMsg").textContent=msg;
+  $("#saveRetryBtn").hidden=!pendingRetry;
+  $("#saveErrorBanner").hidden=false;
+}
+function hideSaveError(){
+  pendingRetry=null;
+  $("#saveErrorBanner").hidden=true;
+}
+$("#saveRetryBtn").onclick=function(){
+  if(typeof pendingRetry==="function"){
+    var fn=pendingRetry;
+    pendingRetry=null;
+    fn();
+  }
+};
+$("#saveDismissBtn").onclick=hideSaveError;
+
+function showTabConflict(retryOverwriteFn){
+  pendingConflict=retryOverwriteFn||null;
+  $("#conflictOverwriteBtn").hidden=!pendingConflict;
+  $("#tabConflictBanner").hidden=false;
+}
+function hideTabConflict(){
+  pendingConflict=null;
+  $("#tabConflictBanner").hidden=true;
+}
+$("#conflictReloadBtn").onclick=function(){
+  hideTabConflict();
+  loadInitialState();
+  renderAll();
+  toast("다른 탭의 최신 내용을 불러왔어요.");
+};
+$("#conflictOverwriteBtn").onclick=function(){
+  if(typeof pendingConflict==="function"){
+    var fn=pendingConflict;
+    hideTabConflict();
+    fn();
+  }
+};
+$("#conflictDismissBtn").onclick=hideTabConflict;
+
+function commitState(nextState, opts){
+  opts=opts||{};
+  var serialized=JSON.stringify(nextState);
+  if(storageState.status==="corrupt" && !opts.allowCorruptOverwrite){
+    showSaveError("읽을 수 없는 데이터가 남아 있어 저장하지 못했어요. 위 안내에서 복원하거나 지운 뒤 다시 시도해 주세요.");
+    return {ok:false, reason:"corrupt"};
+  }
+  try{
+    var currentRaw=localStorage.getItem(LS_KEY);
+    if(!opts.forceOverwrite && storageState.status==="ok" && currentRaw!==storageState.lastRaw){
+      showTabConflict(function(){
+        var r=commitState(nextState, Object.assign({}, opts, {forceOverwrite:true}));
+        if(r.ok && typeof opts.onSuccess==="function") opts.onSuccess();
+      });
+      return {ok:false, reason:"conflict"};
+    }
+    localStorage.setItem(LS_KEY, serialized);
+  }catch(e){
+    showSaveError("입력한 내용은 그대로 남아 있어요. 저장 공간이 부족하거나 브라우저 설정에 의해 차단되었어요.", function(){
+      var r=commitState(nextState, opts);
+      if(r.ok && typeof opts.onSuccess==="function") opts.onSuccess();
+    });
+    return {ok:false, reason:"storage"};
+  }
+  state=nextState;
+  storageState={ status:"ok", lastRaw:serialized, corruptRaw:null };
+  previewExample=false;
+  hideSaveError();
+  hideTabConflict();
+  renderCorruptState();
+  return {ok:true};
+}
+
+window.addEventListener("storage", function(ev){
+  if(ev.key!==LS_KEY) return;
+  var formOpen=!$("#formPanel").hidden || !$("#bkConfirm").hidden;
+  if(formOpen){
+    showTabConflict(null);
+  } else {
+    loadInitialState();
+    renderAll();
+    toast("다른 탭에서 변경된 프로필을 반영했어요.");
+  }
+});
+
+function renderCorruptState(){
+  var show = storageState.status==="corrupt" || storageState.status==="unreadable";
+  $("#corruptBanner").hidden=!show;
+  if(!show){
+    $("#corruptResetConfirm").hidden=true;
+    $("#corruptRawBox").hidden=true;
+    return;
+  }
+  if(storageState.status==="unreadable"){
+    $("#corruptTitle").textContent="브라우저 저장소에 접근할 수 없어요";
+    $("#corruptHelp").textContent="시크릿 모드이거나 저장소 접근이 차단되어 데이터를 불러올 수 없어요. 브라우저 설정을 확인해 주세요.";
+    $("#corruptCopyBtn").hidden=true;
+    $("#corruptResetAskBtn").hidden=true;
+  } else {
+    $("#corruptTitle").textContent="저장된 데이터를 불러올 수 없어요";
+    $("#corruptHelp").textContent="원본 데이터는 기기에 그대로 남아 있어요. 원본을 복사하거나 백업 파일로 복원한 뒤, 필요할 때만 데이터를 지워 주세요.";
+    $("#corruptCopyBtn").hidden=false;
+    $("#corruptResetAskBtn").hidden=false;
+  }
+}
+$("#corruptCopyBtn").onclick=function(){
+  if(storageState.corruptRaw!=null) copyText(storageState.corruptRaw, "원본 데이터를 복사했어요.", $("#corruptRawBox"));
+};
+$("#corruptRestoreBtn").onclick=function(){
+  showTab("profiles");
+  $("#bkChoose").focus();
+};
+$("#corruptResetAskBtn").onclick=function(){
+  $("#corruptResetConfirm").hidden=false;
+  $("#corruptResetNo").focus();
+};
+$("#corruptResetNo").onclick=function(){
+  $("#corruptResetConfirm").hidden=true;
+  $("#corruptResetAskBtn").focus();
+};
+$("#corruptResetYes").onclick=function(){
+  var res=commitState(emptyState(), {allowCorruptOverwrite:true, forceOverwrite:true});
+  if(res.ok){
+    renderAll();
+    toast("저장된 데이터를 모두 지웠어요. 새 프로필을 등록해 주세요.");
+  }
+};
+
+function active(){
+  if(state.profiles.length===0) return previewExample ? sampleProfile() : null;
+  return state.profiles.find(function(p){ return p.id===state.activeId; }) || state.profiles[0] || null;
+}
+function activeBirth(){ var p=active(); return p? solarOf(p) : null; }
+function isPreviewOnly(){ return state.profiles.length===0 && previewExample; }
+
+/* ---------- 공통 UI ---------- */
+var toastT=null;
+function toast(msg){
+  var t=$("#toast");
+  $("#statusMessage").textContent=msg;
+  t.textContent=msg;
+  t.hidden=false;
+  clearTimeout(toastT);
+  toastT=setTimeout(function(){ t.hidden=true; }, 3600);
+}
+function critChips(di){
+  var h="";
+  if(di.ovl){
+    var ovlTitle = di.crit.length===3 ? "세 가지 리듬의 전환일이 모두 겹치는 날이에요" : "두 가지 리듬의 전환일이 겹치는 날이에요";
+    h+='<span class="chip warn" title="'+ovlTitle+'">'+(di.crit.length===3?"3중":"2중")+' 겹침'+(di.big?" · 상승 포함":"")+'</span>';
+  }
+  di.crit.forEach(function(c){ h+='<span class="chip '+c.type+'">'+c.r.name+' '+(c.type==="big"?"상승 전환":"하강 전환")+'</span>'; });
+  if(di.isBirth) h+='<span class="chip ref">태어난 날 · 지수 0</span>';
+  return h;
+}
+function idxNum(v){
+  if(v===null||v===undefined) return null;
+  var x=Math.round(v*100);
+  return x===0?0:x;
+}
+function fmtIdx(v){
+  if(v===null||v===undefined) return "값 없음";
+  var x=idxNum(v);
+  if(x>0) return "+"+x;
+  if(x<0) return "−"+(-x);
+  return "0";
+}
+function srIdx(name, v){
+  var x=idxNum(v);
+  if(x===null) return name+" 지수 값 없음";
+  if(x>0) return name+" 지수 플러스 "+x;
+  if(x<0) return name+" 지수 마이너스 "+(-x);
+  return name+" 지수 0";
+}
+function profileDisplay(p){
+  if(!p) return "";
+  return p.memo ? p.name+" · "+p.memo : p.name;
+}
+function trend(r, t, v){ return value(r.P,t+1)>v ? "상승 중" : "하강 중"; }
+
+/* ---------- 헤더 및 예시 배너 ---------- */
+function renderHeader(){
+  renderCorruptState();
+  var p=active(), b=activeBirth(), sel=$("#profileSel"), action=$("#profileAction");
+  var hasSaved = state.profiles.length > 0;
+  var bar=$("#profileBar");
+  bar.hidden = ui.tab==="profiles" || !hasSaved;
+  var isSingle = state.profiles.length === 1 && p && !p.example;
+  bar.classList.toggle("is-single", !!isSingle);
+  sel.innerHTML = state.profiles.map(function(m){
+    return '<option value="'+esc(m.id)+'"'+(m.id===state.activeId?" selected":"")+'>'+esc(profileDisplay(m))+'</option>';
+  }).join("");
+  if(hasSaved && p){
+    action.classList.toggle("primary", p.example);
+    setBtn(action, p.example ? "person-add" : "profile", p.example ? "내 생년월일 등록" : "프로필 관리", "dr-ic-18");
+    var note=$("#profileNote");
+    if(isSingle){
+      $("#profileSingleName").textContent = profileDisplay(p);
+      note.textContent="";
+      note.hidden=true;
+    } else if(p.example){
+      note.textContent="저장된 예시 · "+profileDisplay(p);
+      note.hidden=false;
+    } else if(window.innerWidth > 760){
+      note.textContent=profileBirthLine(p, b);
+      note.hidden=false;
+    } else {
+      var full = profileDisplay(p);
+      var showNote = full.length > 10;
+      note.textContent = showNote ? full : "";
+      note.hidden = !showNote;
+    }
+  }
+  var showEx = ui.tab!=="profiles" && p && (p.example || isPreviewOnly()) && b!==null;
+  $("#exampleBanner").hidden = !showEx;
+  if(showEx){
+    $("#exampleTitle").textContent = isPreviewOnly()
+      ? "예시 화면을 보고 있어요"
+      : "저장된 예시 프로필을 보고 있어요";
+    $("#exampleDesc").textContent = "1985년 음력 3월 12일 기준 예시예요. 기기에 저장되거나 알림에 연동되지 않아요.";
+    $("#exampleExitBtn").hidden = !isPreviewOnly();
+  }
+}
+$("#exampleRegisterBtn").onclick=function(){ openForm(null, this); };
+$("#exampleExitBtn").onclick=function(){ previewExample=false; renderAll(); };
+
+/* ---------- 오늘 요약 ---------- */
+function setProfileTag(sel, p){
+  var el=$(sel);
+  if(!el) return;
+  var hideTag = !p || p.example || isPreviewOnly() || state.profiles.length > 0;
+  el.hidden = hideTag;
+  if(!hideTag) el.textContent = profileDisplay(p);
+}
+function renderToday(){
+  var p=active(), b=activeBirth(), g=$("#todayGrid"), T=todayDn();
+  setProfileTag("#todayProfileChip", p);
+  $("#todayLabel").textContent=longDate(T);
+  var di=dayInfo(b,T);
+  g.innerHTML = RH.map(function(r){
+    var v=di.vals[r.key], t=di.t;
+    var lab='<h3>'+r.name+'<wbr><span class="muted small num-unit">('+r.P+'일 주기)</span></h3>';
+    if(v===null){
+      return '<div class="meter">'+lab+'<span class="val is-none" aria-label="'+esc(srIdx(r.name, v))+'">값 없음</span><div class="st muted">출생 전 날짜예요</div></div>';
+    }
+    var c=di.crit.find(function(x){return x.r===r;}), nx=nextCritical(r.P,t+1);
+    var st=c ? '<span class="chip '+c.type+'">'+(c.type==="big"?"상승 전환":"하강 전환")+'</span>' : (di.isBirth ? "태어난 날" : trend(r,t,v));
+    return '<div class="meter">'+lab+
+      '<span class="val num c-'+r.cls+'" aria-label="'+esc(srIdx(r.name, v))+'">'+fmtIdx(v)+'</span>'+
+      '<div class="st">'+st+'</div>'+
+      '<p class="next muted small"><span class="num-unit">'+(nx.day-t)+'일 뒤</span> <span>'+(nx.type==="big"?"상승":"하강")+' 전환</span></p></div>';
+  }).join("");
+}
+
+/* ---------- 그래프 ---------- */
+var lastToday = todayDn();
+var chart = { start:monthStart(lastToday), months:1, sel:lastToday, followsToday:true, show:{phy:true,emo:true,int:true}, lastKey:"" };
+
+function syncChartControls(){
+  $$("[data-range]").forEach(function(x){ x.setAttribute("aria-pressed", +x.dataset.range===chart.months); });
+  $("#chartDatePick").value = iso(chart.sel);
+  var isToday = chart.sel===todayDn();
+  $("#chartFollowBadge").textContent = isToday ? "오늘" : "선택한 날";
+}
+
+function renderChart(){
+  var svg=$("#chart"), b=activeBirth(), box=$("#chartScroll");
+  syncChartControls();
+  var s=chart.start, e=addMonths(s, chart.months)-1, N=e-s+1;
+  var first=fromDn(s), last=fromDn(e), range=$("#rangeLabel");
+  var label=chart.months===1 ? first.y+"년 "+first.m+"월" : first.y+"."+pad(first.m)+"–"+last.y+"."+pad(last.m);
+  if(range.textContent!==label) range.textContent=label;
+  var cw=box.clientWidth||340, T=todayDn();
+  var rootPx=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  var renderKey = [b, s, chart.months, chart.sel, T, chart.show.phy?1:0, chart.show.emo?1:0, chart.show.int?1:0, cw, Math.round(rootPx)].join("|");
+  if(renderKey !== chart.lastKey){
+    chart.lastKey = renderKey;
+    var tickFs = Math.max(12, Math.min(22, Math.round(rootPx * 0.78)));
+    var minPx = chart.months===1 ? 0 : (chart.months===3 ? Math.max(7, tickFs * 0.55) : Math.max(5.2, tickFs * 0.42));
+    var L=Math.round(tickFs * 3.4), R=Math.max(16, Math.round(tickFs * 1.1));
+    var Tp=Math.round(tickFs * 2.4), H=Math.max(cw<480?224:296, Math.round(180 + tickFs * 4));
+    var B=Math.round(tickFs * 2.3), W=Math.max(cw, Math.ceil(L+R+N*minPx), Math.round(L+R+260));
+    var pw=W-L-R, ph=H-Tp-B, dx=pw/N;
+    var dayLeft=function(n){ return L+(n-s)*dx; };
+    var Y=function(v){ return Tp + (1-v)/2*ph; };
+    var h=[], selected=chart.sel>=s&&chart.sel<=e, selectedX=dayLeft(chart.sel);
+    svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("width",W); svg.setAttribute("height",H);
+    for(var n=s;n<=e;n++){
+      var o=fromDn(n), x0=dayLeft(n);
+      if(o.w===0||o.w===6) h.push('<rect class="wk" x="'+x0.toFixed(1)+'" y="'+Tp+'" width="'+dx.toFixed(2)+'" height="'+ph+'"/>');
+    }
+    if(b!==null){
+      for(n=s;n<=e;n++){ var di=dayInfo(b,n); if(di.ovl){ h.push('<rect class="ovl" x="'+dayLeft(n).toFixed(1)+'" y="'+Tp+'" width="'+Math.max(dx,3).toFixed(2)+'" height="'+ph+'"/>'); } }
+    }
+    if(selected) h.push('<rect class="selection" x="'+selectedX+'" y="'+Tp+'" width="'+dx+'" height="'+ph+'"/>');
+    [1,0.5,-0.5,-1].forEach(function(v){
+      h.push('<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/>');
+      h.push('<text class="ylab" font-size="'+tickFs+'" x="'+(L-6)+'" y="'+(Y(v)+Math.round(tickFs*0.35))+'" text-anchor="end">'+(v>0?"+":v<0?"−":"")+Math.abs(v*100)+'</text>');
+    });
+    h.push('<text class="ylab" font-size="'+tickFs+'" x="'+(L-6)+'" y="'+(Y(0)+Math.round(tickFs*0.35))+'" text-anchor="end">0</text>');
+    var minTickGap = Math.max(28, tickFs * 2.35);
+    var step = Math.max(1, Math.ceil(minTickGap / dx));
+    var lastMonthLabelX = -1e9;
+    var lastDayTickX = -1e9;
+    for(n=s;n<=e;n++){
+      o=fromDn(n);
+      var tx = dayLeft(n);
+      if(o.d===1 && n!==s){
+        h.push('<line class="grid" x1="'+tx+'" x2="'+tx+'" y1="'+(Tp-6)+'" y2="'+(H-B)+'" style="stroke:var(--muted);stroke-dasharray:2 3"/>');
+      }
+      if(N>35 && o.d===1 && tx - lastMonthLabelX >= tickFs * 4.5){
+        h.push('<text class="mlab" font-size="'+tickFs+'" x="'+(tx+4)+'" y="'+(Tp-Math.round(tickFs*0.65))+'">'+o.y+'.'+o.m+'월</text>');
+        lastMonthLabelX = tx;
+      }
+      var showTick = N<=35 ? ((o.d-1)%step===0) : (o.w===1 && tx - lastDayTickX >= minTickGap);
+      if(showTick && (tx + dx/2 - lastDayTickX >= minTickGap)){
+        lastDayTickX = tx + dx/2;
+        h.push('<text class="tick" font-size="'+tickFs+'" x="'+(tx+dx/2)+'" y="'+(H-B+Math.round(tickFs*1.35))+'" text-anchor="middle"'+(o.w===0?' style="fill:var(--big);font-weight:700"':'')+'>'+o.d+'</text>');
+      }
+    }
+    h.push('<line class="zero" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'"/>');
+    var todayVisible = T>=s && T<=e;
+    var todayX = todayVisible ? dayLeft(T) : 0;
+    if(todayVisible && T!==chart.sel){
+      h.push('<line class="today" x1="'+todayX+'" x2="'+todayX+'" y1="'+Tp+'" y2="'+(H-B)+'"/>');
+    }
+    if(selected){
+      h.push('<line class="cursor" x1="'+selectedX+'" x2="'+selectedX+'" y1="'+Tp+'" y2="'+(H-B)+'"/>');
+    }
+    if(N<=35){
+      var topLabY = Tp - Math.round(tickFs * 0.65);
+      if(todayVisible && selected && T===chart.sel){
+        var anchorSame = selectedX < L + tickFs*3 ? "start" : selectedX > W - R - tickFs*3 ? "end" : "middle";
+        h.push('<text class="tick" font-size="'+tickFs+'" x="'+selectedX+'" y="'+topLabY+'" text-anchor="'+anchorSame+'" style="fill:var(--accent);font-weight:800">오늘·선택</text>');
+      } else {
+        if(todayVisible){
+          var anchorT = todayX < L + tickFs*2 ? "start" : todayX > W - R - tickFs*2 ? "end" : "middle";
+          h.push('<text class="tick" font-size="'+tickFs+'" x="'+todayX+'" y="'+topLabY+'" text-anchor="'+anchorT+'" style="fill:var(--accent);font-weight:750">오늘</text>');
+        }
+        if(selected && (!todayVisible || Math.abs(selectedX - todayX) >= tickFs * 3.4)){
+          var anchorS = selectedX < L + tickFs*2 ? "start" : selectedX > W - R - tickFs*2 ? "end" : "middle";
+          h.push('<text class="tick" font-size="'+tickFs+'" x="'+selectedX+'" y="'+topLabY+'" text-anchor="'+anchorS+'" style="fill:var(--ink);font-weight:750">선택</text>');
+        }
+      }
+    }
+    if(b!==null){
+      var XT=function(t){ return dayLeft(b+t); };
+      RH.forEach(function(r){
+        if(!chart.show[r.key]) return;
+        var t0=Math.max(s-b, 0), t1=e-b+1, d=[], stp=Math.min(0.25, 1/Math.max(dx/3,1));
+        if(t1<=0) return;
+        for(var t=t0;t<=t1+1e-9;t+=stp){ d.push((d.length?"L":"M")+XT(t).toFixed(2)+","+Y(value(r.P,t)).toFixed(2)); }
+        h.push('<path class="curve '+r.cls+'" d="'+d.join("")+'"/>');
+      });
+      RH.forEach(function(r){
+        if(!chart.show[r.key]) return;
+        var k0=Math.max(0, Math.ceil(2*(s-b)/r.P)), k1=Math.floor(2*(e-b+1)/r.P);
+        for(var k=k0;k<=k1;k++){
+          var at=k*r.P/2, cx=XT(at), cy=Y(0);
+          if(cx<L||cx>W-R) continue;
+          if(k===0) h.push('<circle class="mk-ref" cx="'+cx+'" cy="'+cy+'" r="4.8"/><text class="tick" font-size="'+tickFs+'" x="'+cx+'" y="'+(cy-Math.round(tickFs*0.7))+'" text-anchor="middle">태어난 날</text>');
+          else if(k%2===0) h.push('<circle class="mk-big" cx="'+cx+'" cy="'+cy+'" r="5.8"><title>'+r.name+' 상승 전환 '+fmt(b+Math.floor(at))+'</title></circle>');
+          else h.push('<circle class="mk-small" cx="'+cx+'" cy="'+cy+'" r="4.6"><title>'+r.name+' 하강 전환 '+fmt(b+Math.floor(at))+'</title></circle>');
+        }
+      });
+      if(selected&&chart.sel>=b){
+        var values=dayInfo(b,chart.sel).vals;
+        RH.forEach(function(r){
+          if(!chart.show[r.key]) return;
+          h.push('<circle class="selection-point c-'+r.cls+'" cx="'+selectedX+'" cy="'+Y(values[r.key])+'" r="5.5"><title>'+
+            r.name+' '+fmtIdx(values[r.key])+'</title></circle>');
+        });
+      }
+    }
+    svg.innerHTML=h.join("");
+    svg._geom={s:s,e:e,L:L,dx:dx};
+    var scrolls=box.scrollWidth>box.clientWidth;
+    $("#chartScrollHint").hidden=!scrolls;
+    if(scrolls){
+      box.tabIndex=0;
+      box.setAttribute("role","region");
+      box.setAttribute("aria-label","그래프 가로 스크롤");
+    } else {
+      box.removeAttribute("tabindex");
+      box.removeAttribute("role");
+      box.removeAttribute("aria-label");
+    }
+  }
+  renderReadout();
+}
+function renderReadout(){
+  $("#readout").innerHTML=dayBlock(activeBirth(),chart.sel,true);
+}
+function dayBlock(b,n,withCycle){
+  var di=dayInfo(b,n), l=fromDn(n), lu=solarToLunar(l.y,l.m,l.d);
+  if(di.t<0) return '<div class="d">'+longDate(n)+'</div><p class="muted">출생 전 날짜는 지수를 계산할 수 없어요.</p>';
+  var v='<div class="vals">'+RH.map(function(r){
+    var val=di.vals[r.key], c=critical(r.P,di.t), nx=nextCritical(r.P,di.t+1);
+    var st=c&&c.type!=="ref" ? '<span class="chip '+c.type+'">'+(c.type==="big"?"상승 전환":"하강 전환")+'</span>' : (c ? "태어난 날 · 지수 0" : trend(r,di.t,val));
+    var extra = withCycle
+      ? '<div class="val-card-meta">'+r.P+'일 중 '+((di.t%r.P)+1)+'일째 · 다음 '+(nx.type==="big"?"상승":"하강")+' 전환 <span class="num">'+fmt(b+nx.day)+'</span></div>'
+      : '';
+    return '<div class="val-card"><div class="val-card-head"><span class="c-'+r.cls+'"><b>'+r.name+'</b></span><span class="val-card-num num c-'+r.cls+'" aria-label="'+esc(srIdx(r.name, val))+'">'+fmtIdx(val)+'</span></div><div class="val-card-meta">'+st+'</div>'+extra+'</div>';
+  }).join("")+'</div>';
+  var ovlNote = di.ovl ? '<p class="small"><b>'+(di.crit.length===3?"세 가지 리듬의 전환일이 모두 겹치는 날이에요.":"두 가지 리듬의 전환일이 겹치는 날이에요.")+'</b></p>' : '';
+  return '<div class="d">'+longDate(n)+'</div>'+
+    '<div class="muted">'+(lu?lunarStr(lu)+" · ":"")+(di.t===0?"태어난 날":"태어난 지 "+di.t.toLocaleString()+"일째")+'</div>'+
+    v+ovlNote+
+    (di.crit.length||di.isBirth ? '<div class="row">'+critChips(di)+'</div>' : '<p class="muted">전환일이 없는 날이에요.</p>');
+}
+$("#chart").addEventListener("click", function(ev){
+  var g=this._geom; if(!g||ev.target.closest(".selection-point")) return;
+  var r=this.getBoundingClientRect(), sx=(ev.clientX-r.left)*(this.viewBox.baseVal.width/r.width);
+  var n=g.s+Math.floor((sx-g.L)/g.dx); if(n<g.s||n>g.e) return;
+  chart.sel=n; chart.followsToday = (n===todayDn()); renderChart();
+});
+$$("[data-range]").forEach(function(btn){ btn.addEventListener("click", function(){
+  chart.months=+btn.dataset.range;
+  if(chart.sel>=addMonths(chart.start,chart.months)) chart.start=monthStart(chart.sel);
+  renderChart(); scrollChartToSel();
+});});
+function moveChartMonth(offset){
+  chart.start=addMonths(chart.start,offset);
+  chart.sel=Math.min(addMonths(chart.start,chart.months)-1,Math.max(chart.sel,chart.start));
+  chart.followsToday = (chart.sel===todayDn());
+  renderChart(); scrollChartToSel();
+}
+function selectChartDay(n){
+  if(n<chart.start||n>=addMonths(chart.start,chart.months)) chart.start=monthStart(n);
+  chart.sel=n;
+  chart.followsToday = (n===todayDn());
+  renderChart(); scrollChartToSel();
+}
+$("#chartPrev").onclick=function(){ moveChartMonth(-1); };
+$("#chartNext").onclick=function(){ moveChartMonth(1); };
+$("#chartToday").onclick=function(){ var T=todayDn(); chart.start=monthStart(T); chart.followsToday=true; selectChartDay(T); };
+$("#chartDayPrev").onclick=function(){ selectChartDay(chart.sel-1); };
+$("#chartDayNext").onclick=function(){ selectChartDay(chart.sel+1); };
+$("#chartDatePick").addEventListener("change", function(){
+  var n=parseIso(this.value);
+  if(n!==null) selectChartDay(n);
+});
+[["#showPhy","phy"],["#showEmo","emo"],["#showInt","int"]].forEach(function(a){ $(a[0]).onchange=function(){ chart.show[a[1]]=this.checked; renderChart(); }; });
+function scrollChartToSel(){ var g=$("#chart")._geom, box=$("#chartScroll"); if(!g) return; var x=g.L+(chart.sel-g.s)*g.dx; box.scrollLeft=Math.max(0,x-box.clientWidth/3); }
+
+/* ---------- 달력 ---------- */
+var cal = { month:monthStart(lastToday), sel:lastToday, focus:lastToday, followsToday:true, mode:"grid", userPickedMode:false };
+function resolveCalMode(){
+  if(cal.userPickedMode) return cal.mode;
+  var rootPx=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  return (window.innerWidth <= 360 || rootPx >= 24) ? "list" : "grid";
+}
+function renderCal(){
+  var p=active(), b=activeBirth(), o=fromDn(cal.month), first=cal.month, T=todayDn();
+  var hideCalTag = !p || p.example || isPreviewOnly() || state.profiles.length > 0;
+  $("#calProfileHead").hidden = hideCalTag;
+  setProfileTag("#calProfileChip", p);
+  var title=o.y+"년 "+o.m+"월";
+  if($("#calTitle").textContent!==title) $("#calTitle").textContent=title;
+  $("#calDatePick").value=iso(cal.sel);
+  $("#calFollowBadge").textContent = cal.sel===T ? "오늘" : "선택한 날";
+  setBtn($("#calJump"), "calendar", shortDate(cal.sel, false)+" 상세 보기", "dr-ic-18");
+  var mode = resolveCalMode();
+  cal.mode = mode;
+  $("#calModeGrid").setAttribute("aria-pressed", mode==="grid");
+  $("#calModeList").setAttribute("aria-pressed", mode==="list");
+  $("#calGrid").hidden = mode!=="grid";
+  $("#calGridLegend").hidden = mode!=="grid";
+  $("#calGridBarHint").hidden = mode!=="grid";
+  $("#calDayList").hidden = mode!=="list";
+
+  var daysLen=daysInMonth(o.y,o.m), last=dn(o.y,o.m,daysLen);
+  if(mode==="grid"){
+    var startN=first-fromDn(first).w, endN=last+(6-fromDn(last).w);
+    var h=DOW.map(function(d,i){ return '<div aria-hidden="true" class="dow'+(i===0?" sun":i===6?" sat":"")+'">'+d+'</div>'; }).join("");
+    for(var n=startN;n<=endN;n++){
+      var od=fromDn(n), di=dayInfo(b,n);
+      var cls="cal-cell"+(od.m!==o.m?" out":"")+(n===T?" today":"")+(n===cal.sel?" sel":"")+(di.ovl?" ovl":"");
+      var bars="", tags="";
+      if(di.t>=0){
+        bars=RH.map(function(r){ var v=di.vals[r.key], hh=Math.abs(v)*50; return '<i><b class="bg-'+r.cls+'" style="'+(v>=0?'bottom:50%':'top:50%')+';height:'+hh.toFixed(0)+'%"></b></i>'; }).join("");
+        if(di.big) tags+='<span class="lg-big"></span>';
+        if(di.crit.some(function(c){ return c.type==="small"; })) tags+='<span class="lg-small"></span>';
+        if(di.ovl) tags+='<span class="lg-ovl"></span>';
+      }
+      var label=longDate(n)+(n===T?", 오늘":"")+(n===cal.sel?", 선택됨":"")+(di.t<0?", 출생 전 날짜":", "+RH.map(function(r){return srIdx(r.name, di.vals[r.key]);}).join(", "))+(di.crit.length?", "+di.crit.map(function(c){return c.r.name+(c.type==="big"?" 상승":" 하강")+" 전환";}).join(", "):"");
+      h+='<button type="button" class="'+cls+'" data-n="'+n+'" aria-pressed="'+(n===cal.sel)+'"'+
+        (n===T?' aria-current="date"':"")+' tabindex="'+(n===cal.focus?0:-1)+'" aria-label="'+esc(label)+'">'+
+        '<span class="dn">'+od.d+'</span><span class="bars" aria-hidden="true">'+bars+'</span><span class="tags" aria-hidden="true">'+tags+'</span></button>';
+    }
+    $("#calGrid").innerHTML=h;
+  } else {
+    var lh="";
+    for(var dN=first; dN<=last; dN++){
+      var ld=fromDn(dN), ldi=dayInfo(b,dN);
+      var lCls="cal-list-btn"+(dN===T?" today":"")+(dN===cal.sel?" sel":"");
+      var vals = ldi.t<0 ? '<span class="muted">출생 전 날짜</span>' : RH.map(function(r){
+        return '<span class="num-unit c-'+r.cls+'">'+r.name+' '+fmtIdx(ldi.vals[r.key])+'</span>';
+      }).join(" ");
+      var chips = ldi.crit.length||ldi.isBirth ? critChips(ldi) : "";
+      var rowLabel = longDate(dN)+(dN===T?", 오늘":"")+(dN===cal.sel?", 선택됨":"")+(ldi.t<0?", 출생 전 날짜":", "+RH.map(function(r){return srIdx(r.name, ldi.vals[r.key]);}).join(", "))+(ldi.crit.length?", "+ldi.crit.map(function(c){return c.r.name+(c.type==="big"?" 상승":" 하강")+" 전환";}).join(", "):"");
+      lh+='<button type="button" class="'+lCls+'" data-n="'+dN+'" aria-pressed="'+(dN===cal.sel)+'"'+(dN===T?' aria-current="date"':"")+' aria-label="'+esc(rowLabel)+'">'+
+        '<span class="cal-list-head"><span class="cal-list-date"><b>'+ld.m+'월 '+ld.d+'일('+DOW[ld.w]+')</b></span><span class="row">'+(dN===T?'<span class="chip ref">오늘</span>':"")+(dN===cal.sel?'<span class="chip ref">선택됨</span>':"")+'</span></span>'+
+        '<span class="cal-list-vals">'+vals+'</span>'+
+        (chips?'<span class="row">'+chips+'</span>':"")+
+        '</button>';
+    }
+    $("#calDayList").innerHTML=lh;
+  }
+  var detail=$("#calDetail"), text=dayBlock(b,cal.sel,true);
+  if(detail.innerHTML!==text) detail.innerHTML=text;
+}
+function selectCalDay(n, focusCell){
+  cal.sel=cal.focus=n;
+  cal.month=monthStart(n);
+  cal.followsToday=(n===todayDn());
+  renderCal();
+  if(focusCell){
+    var selTarget = cal.mode==="grid" ? $('.cal-cell[data-n="'+cal.focus+'"]') : $('.cal-list-btn[data-n="'+cal.focus+'"]');
+    if(selTarget) selTarget.focus({preventScroll:true});
+  }
+}
+$("#calGrid").addEventListener("click", function(ev){
+  var c=ev.target.closest(".cal-cell"); if(!c) return;
+  selectCalDay(+c.dataset.n, true);
+});
+$("#calDayList").addEventListener("click", function(ev){
+  var c=ev.target.closest(".cal-list-btn"); if(!c) return;
+  selectCalDay(+c.dataset.n, true);
+});
+$("#calGrid").addEventListener("keydown", function(ev){
+  var c=ev.target.closest(".cal-cell"); if(!c) return;
+  var cur=+c.dataset.n, targetN=null;
+  if(ev.key==="ArrowLeft") targetN=cur-1;
+  else if(ev.key==="ArrowRight") targetN=cur+1;
+  else if(ev.key==="ArrowUp") targetN=cur-7;
+  else if(ev.key==="ArrowDown") targetN=cur+7;
+  else if(ev.key==="Home") targetN=cur-fromDn(cur).w;
+  else if(ev.key==="End") targetN=cur+(6-fromDn(cur).w);
+  else if(ev.key==="PageUp"){
+    var prevM=addMonths(monthStart(cur),-1), po=fromDn(prevM);
+    targetN=dn(po.y,po.m,Math.min(fromDn(cur).d,daysInMonth(po.y,po.m)));
+  } else if(ev.key==="PageDown"){
+    var nextM=addMonths(monthStart(cur),1), no=fromDn(nextM);
+    targetN=dn(no.y,no.m,Math.min(fromDn(cur).d,daysInMonth(no.y,no.m)));
+  }
+  if(targetN===null) return;
+  ev.preventDefault();
+  cal.focus=targetN;
+  var target=$('.cal-cell[data-n="'+cal.focus+'"]');
+  if(!target){
+    cal.month=monthStart(cal.focus);
+    renderCal();
+    target=$('.cal-cell[data-n="'+cal.focus+'"]');
+  }
+  var prevTab=$(".cal-cell[tabindex='0']");
+  if(prevTab) prevTab.tabIndex=-1;
+  if(target){ target.tabIndex=0; target.focus(); }
+});
+function moveCalMonth(offset){
+  cal.month=addMonths(cal.month,offset);
+  var o=fromDn(cal.month), day=Math.min(fromDn(cal.sel).d,daysInMonth(o.y,o.m));
+  cal.sel=cal.focus=dn(o.y,o.m,day);
+  cal.followsToday=(cal.sel===todayDn());
+  renderCal();
+}
+$("#calPrev").onclick=function(){ moveCalMonth(-1); };
+$("#calNext").onclick=function(){ moveCalMonth(1); };
+$("#calToday").onclick=function(){
+  var T=todayDn();
+  cal.sel=cal.focus=T; cal.month=monthStart(T); cal.followsToday=true; renderCal();
+};
+$("#calDayPrev").onclick=function(){ selectCalDay(cal.sel-1, false); };
+$("#calDayNext").onclick=function(){ selectCalDay(cal.sel+1, false); };
+$("#calDatePick").addEventListener("change", function(){
+  var n=parseIso(this.value);
+  if(n!==null) selectCalDay(n, false);
+});
+$("#calModeGrid").onclick=function(){ cal.userPickedMode=true; cal.mode="grid"; renderCal(); };
+$("#calModeList").onclick=function(){ cal.userPickedMode=true; cal.mode="list"; renderCal(); };
+$("#calJump").onclick=function(){
+  $("#calDetailHeading").scrollIntoView({block:"start"});
+  $("#calDetailHeading").focus({preventScroll:true});
+};
+
+/* ---------- 전환일 목록 ---------- */
+var risk = { from:monthStart(lastToday), span:3, filter:"all", inputInvalid:false };
+fillSelect($("#riskMonth"), 12, fromDn(risk.from).m, "월");
+function currentRiskRows(){
+  var b=activeBirth(); if(b===null) return [];
+  var e=addMonths(risk.from, risk.span)-1;
+  return riskDays(b, risk.from, e).filter(function(di){
+    return risk.filter==="all" || (risk.filter==="big"&&di.big) || (risk.filter==="ovl"&&di.ovl);
+  });
+}
+function setExportEnabled(enabled){
+  $$("[data-export]").forEach(function(b){ b.disabled=!enabled; });
+}
+function renderRisk(){
+  var p=active(), o=fromDn(risk.from);
+  setProfileTag("#riskProfileChip", p);
+  if(!risk.inputInvalid){
+    $("#riskYear").value=String(o.y);
+    $("#riskMonth").value=String(o.m);
+    $("#riskYear").removeAttribute("aria-invalid");
+    $("#riskError").textContent="";
+    $("#riskErrorActions").hidden=true;
+  }
+  $("#riskSpan").value=String(risk.span);
+  $("#riskFilter").value=risk.filter;
+  var rows=currentRiskRows(), T=todayDn();
+  setExportEnabled(!risk.inputInvalid && rows.length>0);
+  var nb=0, ns=0, no=0;
+  rows.forEach(function(d){ d.crit.forEach(function(c){ if(c.type==="big")nb++; else ns++; }); if(d.ovl)no++; });
+  $("#riskSummary").innerHTML='<span class="num-unit">전환일 <b>'+rows.length+'</b>일</span>'+
+    '<span class="chip big num-unit">상승 전환 '+nb+'건</span>'+
+    '<span class="chip small num-unit">하강 전환 '+ns+'건</span>'+
+    '<span class="chip warn num-unit">겹친 날 '+no+'일</span>';
+  if(rows.length){
+    $("#riskList").innerHTML = rows.map(function(di){
+      var ro=fromDn(di.n), dd=di.n-T;
+      var rel = dd===0?"오늘": dd>0? dd+"일 뒤" : (-dd)+"일 전";
+      return '<div class="risk-item"><div class="when"><b>'+ro.m+"월 "+ro.d+'일('+DOW[ro.w]+')</b><span>'+ro.y+'년 · '+rel+'</span></div><div class="what">'+critChips(di)+'</div></div>';
+    }).join("");
+  } else {
+    var reason = risk.filter!=="all"
+      ? "선택한 조건에 맞는 전환일이 없어요."
+      : "이 기간에는 전환일이 없어요.";
+    var actions = (risk.filter!=="all" ? '<button type="button" class="btn" id="riskShowAll">'+icSvg("filter","dr-ic-18")+'<span>전체 보기</span></button>' : '') +
+      (risk.span < 12 ? '<button type="button" class="btn" id="riskWidenSpan">'+icSvg("calendar","dr-ic-18")+'<span>기간 늘리기</span></button>' : '');
+    $("#riskList").innerHTML = '<div class="risk-empty"><div class="risk-empty-row">' +
+      '<img class="risk-empty-img" src="assets/mascot/mascot-empty-calendar.png" width="128" height="128" alt="" decoding="async" onerror="this.hidden=true">' +
+      '<div class="stack"><p class="muted">'+reason+'</p>'+(actions?'<div class="row">'+actions+'</div>':'')+'</div>' +
+      '</div></div>';
+    if($("#riskShowAll")) $("#riskShowAll").onclick=function(){ risk.filter="all"; renderRisk(); };
+    if($("#riskWidenSpan")) $("#riskWidenSpan").onclick=function(){ risk.span=12; renderRisk(); };
+  }
+}
+function onRiskMonthInput(){
+  var yText=$("#riskYear").value.trim(), mVal=+$("#riskMonth").value;
+  var y=+yText;
+  if(!/^\d{4}$/.test(yText) || y<1000 || y>9999 || mVal<1 || mVal>12){
+    risk.inputInvalid=true;
+    var cur=fromDn(risk.from);
+    $("#riskYear").setAttribute("aria-invalid","true");
+    $("#riskError").textContent="시작 연도를 네 자리(1000~9999)로 입력해 주세요. 아래 목록은 이전 기준("+cur.y+"년 "+cur.m+"월)을 유지하고 있어요.";
+    $("#riskErrorActions").hidden=false;
+    setExportEnabled(false);
+    return;
+  }
+  risk.inputInvalid=false;
+  risk.from=dn(y, mVal, 1);
+  renderRisk();
+}
+$("#riskYear").addEventListener("input", onRiskMonthInput);
+$("#riskMonth").addEventListener("change", onRiskMonthInput);
+$("#riskRevertYear").addEventListener("click", function(){ risk.inputInvalid=false; renderRisk(); $("#riskYear").focus(); });
+$("#riskSpan").addEventListener("change", function(){ risk.span=+this.value; renderRisk(); });
+$("#riskFilter").addEventListener("change", function(){ risk.filter=this.value; renderRisk(); });
+
+/* ---------- 내보내기 ---------- */
+var dlPromise=null;
+function getClaudeDownloads(){
+  if(dlPromise) return dlPromise;
+  var c=window.claude;
+  if(c&&c.use){
+    dlPromise=c.use("downloads").catch(function(){ return null; });
+    return dlPromise;
+  }
+  return Promise.resolve(null);
+}
+function saveFile(name, text, mime, box){
+  box=box||$("#exportBox");
+  return getClaudeDownloads().then(function(dl){
+    if(dl){
+      var data=new TextEncoder().encode(text);
+      return dl.save({filename:name, data:data}).then(function(){ toast(name+" 파일을 저장했어요."); }).catch(function(e){
+        if(e&&e.code==="declined") return; showText(text,box); toast("저장하지 못했어요. 아래 내용을 복사해 주세요.");
+      });
+    }
+    try{
+      var url=URL.createObjectURL(new Blob([text],{type:mime})), a=document.createElement("a");
+      a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); },1000);
+      toast("파일 다운로드를 시작했어요.");
+    }catch(e){ showText(text,box); toast("저장하지 못했어요. 아래 내용을 복사해 주세요."); }
+  });
+}
+function showText(text,box){ box.hidden=false; box.value=text; box.focus(); box.select(); }
+function copyText(text, okMsg, box){
+  var fallback=function(){ showText(text,box); toast("선택된 내용을 복사해 주세요."); };
+  try{ navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }, fallback); }catch(e){ fallback(); }
+}
+
+function riskTableRows(p, rows){
+  var out=[["이름","날짜","요일","음력","출생후일수","신체","감정","지성","전환리듬","구분","겹침"]];
+  rows.forEach(function(di){
+    var o=fromDn(di.n), lu=solarToLunar(o.y,o.m,o.d);
+    out.push([
+      p.name,
+      iso(di.n),
+      DOW[o.w],
+      lu ? lunarStr(lu) : "",
+      di.t,
+      idxNum(di.vals.phy),
+      idxNum(di.vals.emo),
+      idxNum(di.vals.int),
+      di.crit.map(function(c){return c.r.name;}).join("/"),
+      di.crit.map(function(c){return c.type==="big"?"상승 전환":"하강 전환";}).join("/"),
+      di.ovl ? (di.crit.length+"중") : ""
+    ]);
+  });
+  return out;
+}
+function csvCell(val){
+  if(typeof val==="number") return String(val);
+  var s=String(val==null?"":val);
+  if(/^[=+\-@\t\r]/.test(s.trimStart())) s="'"+s;
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+function riskCsv(rows, profile){
+  var p=profile||active();
+  var table=riskTableRows(p, rows);
+  return "\uFEFF"+table.map(function(row){ return row.map(csvCell).join(","); }).join("\r\n");
+}
+function riskPlainTable(rows, profile){
+  var p=profile||active();
+  var table=riskTableRows(p, rows);
+  return table.map(function(row){
+    return row.map(function(v){ return String(v==null?"":v).replace(/[\t\r\n]+/g," "); }).join("\t");
+  }).join("\n");
+}
+function riskJson(rows, profile, birthDn){
+  var p=profile||active(), b=birthDn!=null?birthDn:activeBirth();
+  return JSON.stringify({
+    app:"dayrhythm",
+    kind:"transitions",
+    version:1,
+    profile:{name:p.name, memo:p.memo, input:(p.cal==="lunar"?"음력 ":"양력 ")+p.y+"-"+pad(p.m)+"-"+pad(p.d)+(p.leap?" 윤달":""), solarBirth:iso(b)},
+    periods:{phy:23,emo:28,int:33},
+    generatedAt:new Date().toISOString(),
+    days:rows.map(function(di){
+      return {
+        date:iso(di.n),
+        dayIndex:di.t,
+        values:{phy:idxNum(di.vals.phy), emo:idxNum(di.vals.emo), int:idxNum(di.vals.int)},
+        critical:di.crit.map(function(c){return {rhythm:c.r.name, type:c.type==="big"?"상승 전환":"하강 전환", code:c.type};}),
+        overlap:di.ovl
+      };
+    })
+  }, null, 2);
+}
+function icsEscape(s){
+  return String(s).replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
+}
+function foldIcsLine(line){
+  var enc=new TextEncoder(), out="", bytes=0;
+  for(var ch of String(line)){
+    var w=enc.encode(ch).length;
+    if(bytes+w > 75){
+      out+="\r\n ";
+      bytes=1;
+    }
+    out+=ch;
+    bytes+=w;
+  }
+  return out;
+}
+function icsUidProfile(id){
+  var s=String(id||"");
+  if(/^[A-Za-z0-9._-]+$/.test(s)) return s;
+  var bytes=new TextEncoder().encode(s), bin="";
+  for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function riskIcs(rows, profile){
+  var p=profile||active(), now=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+  var uidPrefix=icsUidProfile(p.id);
+  var L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//gnoyx2//DayRhythm//KO","CALSCALE:GREGORIAN","X-WR-CALNAME:"+icsEscape("데이리듬 - "+p.name)];
+  rows.forEach(function(di){
+    var d=iso(di.n).replace(/-/g,""), d2=iso(di.n+1).replace(/-/g,"");
+    var summaryText=(di.ovl?"["+di.crit.length+"중 겹침] ":"")+p.name+" "+di.crit.map(function(c){return c.r.name+" "+(c.type==="big"?"상승 전환":"하강 전환");}).join(" · ");
+    var descText="신체 "+fmtIdx(di.vals.phy)+" / 감정 "+fmtIdx(di.vals.emo)+" / 지성 "+fmtIdx(di.vals.int);
+    L.push(
+      "BEGIN:VEVENT",
+      "UID:"+uidPrefix+"-"+d+"@dayrhythm",
+      "DTSTAMP:"+now,
+      "DTSTART;VALUE=DATE:"+d,
+      "DTEND;VALUE=DATE:"+d2,
+      "SUMMARY:"+icsEscape(summaryText),
+      "DESCRIPTION:"+icsEscape(descText),
+      "TRANSP:TRANSPARENT",
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:"+icsEscape(summaryText),
+      "TRIGGER:-PT15H",
+      "END:VALARM",
+      "END:VEVENT"
+    );
+  });
+  L.push("END:VCALENDAR");
+  return L.map(foldIcsLine).join("\r\n")+"\r\n";
+}
+$$("[data-export]").forEach(function(btn){ btn.addEventListener("click", function(){
+  if(risk.inputInvalid){ toast("올바른 시작 연도를 입력한 뒤 내보낼 수 있어요."); return; }
+  var p=active(); if(!p||activeBirth()===null){ toast("프로필을 먼저 등록해 주세요."); return; }
+  var rows=currentRiskRows(), o=fromDn(risk.from), base="데이리듬_"+p.name.replace(/[^\w가-힣 -]/g,"")+"_"+o.y+pad(o.m)+"_"+risk.span+"개월";
+  var k=btn.dataset.export;
+  if(k==="csv") saveFile(base+".csv", riskCsv(rows, p), "text/csv;charset=utf-8");
+  else if(k==="json") saveFile(base+".json", riskJson(rows, p), "application/json");
+  else if(k==="ics") saveFile(base+".ics", riskIcs(rows, p), "text/calendar;charset=utf-8");
+  else copyText(riskPlainTable(rows, p), "표를 복사했어요.", $("#exportBox"));
+});});
+
+/* ---------- 통계 ---------- */
+var stats = { year:fromDn(lastToday).y, cache:new Map(), lastKey:"" };
+function yearCounts(b, y){
+  var key=b+"|"+y;
+  if(stats.cache.has(key)) return stats.cache.get(key);
+  var months=[], tot={big:0, small:0, ovl:0, days:0, tri:0, byR:{}};
+  RH.forEach(function(r){ tot.byR[r.key]={big:0,small:0}; });
+  for(var m=1;m<=12;m++){
+    var a=dn(y,m,1), z=dn(y,m,daysInMonth(y,m)), c={big:0,small:0,ovl:0,days:0,byR:{}};
+    RH.forEach(function(r){ c.byR[r.key]=0; });
+    riskDays(b,a,z).forEach(function(di){
+      c.days++; if(di.ovl){c.ovl++; if(di.crit.length===3) tot.tri++;}
+      di.crit.forEach(function(x){ c[x.type]++; c.byR[x.r.key]++; tot.byR[x.r.key][x.type]++; });
+    });
+    months.push(c); tot.big+=c.big; tot.small+=c.small; tot.ovl+=c.ovl; tot.days+=c.days;
+  }
+  var res={months:months, tot:tot};
+  if(stats.cache.size>30) stats.cache.clear();
+  stats.cache.set(key, res);
+  return res;
+}
+function renderStats(){
+  var p=active(), b=activeBirth();
+  setProfileTag("#statsProfileChip", p);
+  $("#yearLabel").textContent=stats.year+"년";
+  var rootPx=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  var chartBoxWidth = Math.max(($("#statChart").parentNode.clientWidth||340), Math.round(320 + rootPx * 5));
+  var T=fromDn(todayDn());
+  var key=[b, stats.year, chartBoxWidth, T.y, T.m, Math.round(rootPx)].join("|");
+  if(key===stats.lastKey) return;
+  stats.lastKey=key;
+
+  var yc=yearCounts(b, stats.year), t=yc.tot;
+  $("#statCards").innerHTML=
+    '<div class="stat"><div class="k">전환일 수</div><div class="v num-unit">'+t.days+'일</div></div>'+
+    '<div class="stat big"><div class="k">상승 전환</div><div class="v num-unit">'+t.big+'건</div></div>'+
+    '<div class="stat is-small"><div class="k">하강 전환</div><div class="v num-unit">'+t.small+'건</div></div>'+
+    '<div class="stat warn"><div class="k">겹친 날'+(t.tri?' (3중 '+t.tri+'일)':'')+'</div><div class="v num-unit">'+t.ovl+'일</div></div>';
+  var svg=$("#statChart"), tickFs=Math.max(12, Math.min(20, Math.round(rootPx*0.75)));
+  var W=chartBoxWidth, H=Math.max(200, Math.round(168 + tickFs*3.5)), L=Math.round(tickFs*2.4), R=16, Tp=14, B=Math.round(tickFs*2.1), pw=W-L-R, ph=H-Tp-B, gw=pw/12;
+  var mx=Math.max(4, Math.max.apply(null, yc.months.map(function(c){return Math.max(c.big,c.small,c.ovl);})));
+  var Y=function(v){ return Tp+ph-(v/mx)*ph; };
+  var h=['<defs><pattern id="ovlPat" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--warn-bg)"/><line x1="0" y1="0" x2="0" y2="4" stroke="var(--warn)" stroke-width="2"/></pattern></defs>'];
+  for(var g=0; g<=mx; g+= mx>8?2:1){ h.push('<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(g)+'" y2="'+Y(g)+'"/><text class="ylab" font-size="'+tickFs+'" x="'+(L-5)+'" y="'+(Y(g)+Math.round(tickFs*0.35))+'" text-anchor="end">'+g+'</text>'); }
+  yc.months.forEach(function(c,i){
+    var x0=L+i*gw+gw*0.14, bw=gw*0.72/3;
+    [["big",c.big],["small",c.small],["ovl",c.ovl]].forEach(function(a,j){
+      var x=x0+j*bw, y=Y(a[1]), bh=Tp+ph-y;
+      var unit=a[0]==="ovl"?"일":"건";
+      var style=a[0]==="small" ? 'fill:var(--panel);stroke:var(--small);stroke-width:1.8' : a[0]==="ovl" ? 'fill:url(#ovlPat);stroke:var(--warn);stroke-width:1.2' : '';
+      h.push('<rect class="bar-'+a[0]+'"'+(style?' style="'+style+'"':'')+' x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1, bw-1.5).toFixed(1)+'" height="'+Math.max(0, bh).toFixed(1)+'" rx="1.5"><title>'+(i+1)+'월 '+({big:"상승 전환",small:"하강 전환",ovl:"겹친 날"})[a[0]]+' '+a[1]+unit+'</title></rect>');
+    });
+    h.push('<text class="tick" font-size="'+tickFs+'" x="'+(L+i*gw+gw/2)+'" y="'+(H-B+Math.round(tickFs*1.35))+'" text-anchor="middle"'+(stats.year===T.y&&i+1===T.m?' style="fill:var(--accent);font-weight:750"':'')+'>'+(i+1)+'월</text>');
+  });
+  h.push('<line class="zero" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'"/>');
+  svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("width",W); svg.setAttribute("height",H); svg.innerHTML=h.join("");
+  var mt='<thead><tr><th>월</th><th class="r">전환일(일)</th><th class="r">상승(건)</th><th class="r">하강(건)</th><th class="r">겹침(일)</th><th class="r c-phy">신체(건)</th><th class="r c-emo">감정(건)</th><th class="r c-int">지성(건)</th></tr></thead><tbody>';
+  yc.months.forEach(function(c,i){ mt+='<tr><td>'+(i+1)+'월</td><td class="r num">'+c.days+'</td><td class="r num" style="color:var(--big)">'+c.big+'</td><td class="r num" style="color:var(--small)">'+c.small+'</td><td class="r num" style="color:var(--warn)">'+c.ovl+'</td><td class="r num">'+c.byR.phy+'</td><td class="r num">'+c.byR.emo+'</td><td class="r num">'+c.byR.int+'</td></tr>'; });
+  mt+='<tr style="font-weight:700"><td>합계</td><td class="r num">'+t.days+'</td><td class="r num">'+t.big+'</td><td class="r num">'+t.small+'</td><td class="r num">'+t.ovl+'</td><td class="r num">'+(t.byR.phy.big+t.byR.phy.small)+'</td><td class="r num">'+(t.byR.emo.big+t.byR.emo.small)+'</td><td class="r num">'+(t.byR.int.big+t.byR.int.small)+'</td></tr></tbody>';
+  $("#monthTable").innerHTML=mt;
+  var yt='<thead><tr><th>연도</th><th class="r">전환일(일)</th><th class="r">상승(건)</th><th class="r">하강(건)</th><th class="r">겹친 날(일)</th><th class="r">3중(일)</th></tr></thead><tbody>';
+  for(var y=stats.year-2;y<=stats.year+2;y++){ var tt=yearCounts(b,y).tot; yt+='<tr'+(y===stats.year?' style="font-weight:750;background:var(--accent-soft)"':'')+'><td class="num">'+y+(y===stats.year?' <span class="small">(선택)</span>':'')+'</td><td class="r num">'+tt.days+'</td><td class="r num">'+tt.big+'</td><td class="r num">'+tt.small+'</td><td class="r num">'+tt.ovl+'</td><td class="r num">'+tt.tri+'</td></tr>'; }
+  $("#yearTable").innerHTML=yt+'</tbody>';
+}
+$("#yearPrev").onclick=function(){ stats.year--; renderStats(); };
+$("#yearNext").onclick=function(){ stats.year++; renderStats(); };
+
+/* ---------- 알림 ---------- */
+var notifyingNow = false;
+function upcomingAlerts(){
+  var s=state.settings, T=todayDn(), out=[];
+  var curActive=active();
+  var list = s.allProfiles ? state.profiles : (curActive ? [curActive] : []);
+  list.forEach(function(p){
+    var b=solarOf(p); if(p.example||b===null) return;
+    riskDays(b, T, T+s.lead).forEach(function(di){
+      if(s.ntype==="big"&&!di.big) return; if(s.ntype==="ovl"&&!di.ovl) return;
+      out.push({p:p, di:di});
+    });
+  });
+  out.sort(function(a,b){ return a.di.n-b.di.n; });
+  return out;
+}
+function alertText(a){
+  var dd=a.di.n-todayDn(), when= dd===0?"오늘":dd===1?"내일":dd+"일 뒤";
+  return when+"("+shortDate(a.di.n, false)+") "+profileDisplay(a.p)+": "+(a.di.ovl?a.di.crit.length+"중 겹침 · ":"")+a.di.crit.map(function(c){return c.r.name+(c.type==="big"?" 상승":" 하강");}).join(", ")+" 전환";
+}
+function renderAlert(){
+  var box=$("#alertBox");
+  if(!state.settings.notify || isPreviewOnly()){ box.hidden=true; return; }
+  var al=upcomingAlerts();
+  if(!al.length){ box.hidden=true; return; }
+  $("#alertHeading").textContent="다가오는 전환일 "+al.length+"건 · 앞으로 "+state.settings.lead+"일 이내";
+  $("#alertList").innerHTML=al.slice(0,6).map(function(a){ return '<li>'+esc(alertText(a))+'</li>'; }).join("")+
+    (al.length>6?'<li>나머지 '+(al.length-6)+'건은 전환일 화면에 있어요.</li>':"");
+  box.hidden=false;
+}
+$("#alertToRisk").onclick=function(){ showTab("risk"); window.scrollTo(0,0); };
+
+function canUseNotifications(){
+  return ("Notification" in window) && window.isSecureContext && location.protocol!=="file:";
+}
+function renderNotifySettings(){
+  var s=state.settings;
+  $("#nOn").checked=s.notify; $("#nLead").value=String(s.lead); $("#nType").value=s.ntype; $("#nAllProfiles").checked=s.allProfiles;
+  var st=$("#nPushState"), canPush=canUseNotifications();
+  $("#nPush").hidden=!canPush;
+  if(!canPush){
+    $("#nDevice").checked=false;
+    $("#nDevice").disabled=true;
+    $("#nDeviceWrap").hidden=true;
+    st.textContent="이 환경에서는 기기 알림을 지원하지 않아요. 전환일 화면에서 캘린더 파일(.ics)로 저장해 보세요.";
+  } else {
+    $("#nDeviceWrap").hidden=false;
+    if(Notification.permission==="denied"){
+      $("#nDevice").checked=false;
+      $("#nDevice").disabled=true;
+      $("#nPush").hidden=true;
+      st.textContent=(s.device ? "알림 권한이 꺼져 있어 받을 수 없어요. " : "")+"브라우저 설정에서 데이리듬 알림을 허용해 주세요.";
+    } else if(Notification.permission==="granted"){
+      $("#nDevice").disabled=false;
+      $("#nDevice").checked=s.device;
+      $("#nPush").hidden=false;
+      setBtn($("#nPush"), "bell", "테스트 알림 보내기", "dr-ic-18");
+      st.textContent=(s.notify&&s.device) ? "앱을 열 때마다 전환일 알림을 받고 있어요." : (!s.notify ? "위에서 ‘앱 내 전환일 안내’를 켜면 기기 알림도 함께 받을 수 있어요." : "‘기기 알림 받기’를 켜면 기기 알림을 받을 수 있어요.");
+    } else {
+      $("#nDevice").disabled=false;
+      $("#nDevice").checked=s.device;
+      $("#nPush").hidden=false;
+      setBtn($("#nPush"), "bell", "기기 알림 허용하기", "dr-ic-18");
+      st.textContent = s.device
+        ? "백업에서 기기 알림이 켜져 있지만 아직 권한이 허용되지 않았어요. ‘기기 알림 허용하기’를 눌러 주세요."
+        : "기기 알림을 받으려면 알림 권한을 허용한 뒤 ‘기기 알림 받기’를 켜 주세요.";
+    }
+  }
+}
+function applyNotifyChange(){
+  var next = Object.assign({}, state, {
+    settings: Object.assign({}, state.settings, {
+      notify: $("#nOn").checked,
+      lead: +$("#nLead").value,
+      ntype: $("#nType").value,
+      allProfiles: $("#nAllProfiles").checked,
+      device: canUseNotifications() && Notification.permission!=="denied" ? $("#nDevice").checked : state.settings.device
+    })
+  });
+  var res=commitState(next, { onSuccess: function(){ renderNotifySettings(); renderAlert(); toast("알림 설정을 저장했어요."); } });
+  if(!res.ok){
+    renderNotifySettings();
+    return false;
+  }
+  renderNotifySettings();
+  renderAlert();
+  toast("알림 설정을 저장했어요.");
+  if(next.settings.notify && next.settings.device && canUseNotifications() && Notification.permission==="granted"){
+    pushNotify(true);
+  }
+  return true;
+}
+["#nOn","#nLead","#nType","#nAllProfiles"].forEach(function(id){
+  $(id).addEventListener("change", applyNotifyChange);
+});
+$("#nDevice").addEventListener("change", function(){
+  if(this.checked && canUseNotifications() && Notification.permission==="default"){
+    var box=this;
+    Notification.requestPermission().then(function(perm){
+      if(perm!=="granted"){
+        box.checked=false;
+        renderNotifySettings();
+        toast(perm==="denied" ? "브라우저 설정에서 데이리듬 알림을 허용해 주세요." : "알림 권한이 허용되지 않았어요.");
+        return;
+      }
+      applyNotifyChange();
+    }).catch(function(){
+      box.checked=false;
+      renderNotifySettings();
+      toast("이 브라우저는 알림 기능을 지원하지 않아요.");
+    });
+    return;
+  }
+  applyNotifyChange();
+});
+$("#nPush").onclick=function(){
+  if(!canUseNotifications()){ toast("이 환경에서는 알림 기능을 지원하지 않아요."); return; }
+  if(Notification.permission==="granted"){
+    if(!state.settings.notify || !state.settings.device){
+      toast("먼저 ‘앱 내 전환일 안내’와 ‘기기 알림 받기’를 켜 주세요.");
+      return;
+    }
+    pushNotify(true);
+    return;
+  }
+  try{
+    Notification.requestPermission().then(function(p){
+      renderNotifySettings();
+      if(p==="granted"){
+        if(state.settings.device && state.settings.notify) pushNotify(true);
+        else toast("기기 알림을 허용했어요.");
+      } else {
+        toast("브라우저 설정에서 데이리듬 알림을 허용해 주세요.");
+      }
+    });
+  }catch(e){ toast("이 브라우저는 알림 기능을 지원하지 않아요."); }
+};
+function pushNotify(force){
+  if(notifyingNow || !canUseNotifications() || Notification.permission!=="granted" || !state.settings.notify || !state.settings.device) return Promise.resolve(false);
+  var al=upcomingAlerts();
+  if(!al.length){ if(force) toast("앞으로 "+state.settings.lead+"일 안에 예정된 전환일이 없어요."); return Promise.resolve(false); }
+  var T=todayDn(), key="bio-notified-"+T;
+  try{ if(!force && localStorage.getItem(key)==="1") return Promise.resolve(false); }catch(e){}
+  notifyingNow=true;
+  var title="데이리듬 전환일 안내";
+  var body="앞으로 "+state.settings.lead+"일 안에 전환일이 "+al.length+"건 있어요. 눌러서 확인해 보세요.";
+  var opts={body:body, icon:"icon-192.png", badge:"icon-192.png", tag:"bio-"+T, data:{tab:"risk"}};
+  function recordSent(){
+    try{ localStorage.setItem(key,"1"); }catch(e){}
+    if(force) toast("테스트 알림을 보냈어요.");
+    return true;
+  }
+  var attempt;
+  if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+    attempt = navigator.serviceWorker.getRegistration().then(function(reg){
+      if(reg && reg.active) return reg.showNotification(title, opts).then(recordSent);
+      new Notification(title, opts);
+      return recordSent();
+    });
+  } else {
+    attempt = new Promise(function(resolve, reject){
+      try{ new Notification(title, opts); resolve(recordSent()); }catch(err){ reject(err); }
+    });
+  }
+  return attempt.catch(function(){
+    if(force) toast("테스트 알림을 보내지 못했어요.");
+    return false;
+  }).finally(function(){ notifyingNow=false; });
+}
+
+/* ---------- 프로필 관리 ---------- */
+var form={editing:null,cal:"solar",returnTab:"profiles",trigger:null,editingProfile:null}, pendingDel=null;
+function profileBirthLine(p, b){
+  var bd = p.cal==="lunar" ? "음력 "+p.y+"."+pad(p.m)+"."+pad(p.d)+(p.leap?" (윤달)":"") : "양력 "+(b!==null?fmt(b):"날짜 확인 필요");
+  if(p.cal==="lunar"&&b!==null) bd+=" · 양력 "+fmt(b);
+  return bd;
+}
+function renderProfiles(){
+  $("#profileCount").textContent=state.profiles.length+"명";
+  $("#profileList").innerHTML = state.profiles.length ? state.profiles.map(function(p){
+    var b=solarOf(p), id=esc(p.id), disp=esc(profileDisplay(p)), bd=profileBirthLine(p, b);
+    var actions=pendingDel===p.id ?
+      '<div class="confirm stack"><span><b>'+disp+'</b> ('+esc(bd)+') 프로필을 삭제할까요?</span>'+
+      '<div class="row"><button type="button" class="btn" data-act="del-no" data-id="'+id+'">취소</button>'+
+      '<button type="button" class="btn danger" data-act="del-yes" data-id="'+id+'">'+icSvg("delete","dr-ic-16")+'<span>삭제하기</span></button></div></div>'
+      : '<button type="button" class="btn" data-act="use" data-id="'+id+'" aria-label="'+disp+' 리듬 보기">'+icSvg("today","dr-ic-16")+'<span>리듬 보기</span></button>'+
+      '<button type="button" class="btn" data-act="edit" data-id="'+id+'" aria-label="'+disp+' 수정">'+icSvg("edit","dr-ic-16")+'<span>수정</span></button>'+
+      '<button type="button" class="btn" data-act="del" data-id="'+id+'" aria-label="'+disp+' 삭제">'+icSvg("delete","dr-ic-16")+'<span>삭제</span></button>';
+    return '<div class="profile-item'+(p.id===state.activeId?" active":"")+'"><div><div class="nm"><strong>'+esc(p.name)+'</strong>'+
+      (p.memo?' <span class="muted">'+esc(p.memo)+'</span>':"")+(p.example?' <span class="chip ex">예시</span>':"")+
+      (p.id===state.activeId?' <span class="chip ref">'+icSvg("check","dr-ic-16")+'<span>선택됨</span></span>':"")+'</div><p class="bd small">'+esc(bd)+'</p></div><div class="row">'+actions+'</div></div>';
+  }).join("") : '<p class="muted">프로필을 추가해 이름과 생년월일을 등록해 보세요.</p>';
+  renderInstall();
+}
+function focusProfileAction(act,id){
+  var button=$$('[data-act="'+act+'"]',$("#profileList")).find(function(b){ return b.dataset.id===String(id); });
+  (button||$("#addProfile")).focus();
+}
+$("#profileList").addEventListener("click", function(ev){
+  var b=ev.target.closest("[data-act]"); if(!b) return;
+  var p=state.profiles.find(function(x){ return String(x.id)===b.dataset.id; });
+  if(!p) return;
+  var id=p.id, act=b.dataset.act;
+  if(act==="use"){ if(setActive(id)) showToday(); }
+  else if(act==="edit"){ openForm(p,b); }
+  else if(act==="del"){ pendingDel=id; renderProfiles(); focusProfileAction("del-no",id); }
+  else if(act==="del-no"){ pendingDel=null; renderProfiles(); focusProfileAction("del",id); }
+  else if(act==="del-yes"){
+    var nextProfiles=state.profiles.filter(function(x){ return x.id!==id; });
+    var nextActive = state.activeId===id ? (nextProfiles.length?nextProfiles[0].id:null) : state.activeId;
+    var nextState = Object.assign({}, state, { profiles:nextProfiles, activeId:nextActive });
+    if(state.selfId===id) nextState.selfId=null;
+    var onDeleted = function(){
+      pendingDel=null;
+      if(form.editing===id) closeForm(false);
+      renderAll();
+      $("#addProfile").focus();
+      toast(p.name+" 프로필을 삭제했어요.");
+    };
+    var res=commitState(nextState, { onSuccess: onDeleted });
+    if(res.ok) onDeleted();
+  }
+});
+function setActive(id){
+  var target=state.profiles.find(function(p){ return p.id===id; });
+  if(!target) return false;
+  var nextState=Object.assign({}, state, { activeId:id });
+  var onChanged=function(){
+    renderAll();
+    toast(target.name+" 프로필의 리듬을 표시해요.");
+  };
+  var res=commitState(nextState, { onSuccess: onChanged });
+  if(!res.ok){
+    $("#profileSel").value=state.activeId||"";
+    return false;
+  }
+  onChanged();
+  return true;
+}
+$("#profileSel").addEventListener("change", function(){
+  if(this.value) setActive(this.value);
+});
+
+function fillSelect(sel,n,val,suffix){
+  var sfx=suffix||"";
+  if(sel.options.length!==n+1){
+    var h='<option value="">선택</option>';
+    for(var i=1;i<=n;i++) h+='<option value="'+i+'">'+i+sfx+'</option>';
+    sel.innerHTML=h;
+  }
+  sel.value=val>=1&&val<=n?String(val):"";
+}
+function isFull(){
+  if(state.profiles.length<MAX_PROFILES) return false;
+  toast("프로필은 최대 "+MAX_PROFILES+"명까지 등록할 수 있어요.");
+  return true;
+}
+function openForm(p,trigger){
+  if(!p && isFull()) return;
+  form.returnTab=ui.tab;
+  form.trigger=trigger;
+  form.editingProfile=p||null;
+  if(ui.tab!=="profiles") showTab("profiles");
+  form.editing = p? p.id : null;
+  $("#formTitle").textContent = p? p.name+" 수정" : "프로필 추가";
+  setBtn($("#fSave"), "check", p?"저장":"저장하고 시작하기", "dr-ic-18");
+  $("#fName").value = p? p.name : ""; $("#fMemo").value = p? p.memo : "";
+  $("#fName").removeAttribute("aria-invalid");
+  $("#fNameError").textContent="";
+  form.cal = p? p.cal : "solar";
+  $("#fY").value = p? p.y : "";
+  fillSelect($("#fM"),12,p?p.m:0);
+  fillSelect($("#fD"),31,p?p.d:0);
+  $("#fLeap").checked = p? p.leap : false;
+  $("#addProfile").hidden=true;
+  $("#formPanel").hidden=false;
+  syncForm(false);
+  $("#formTitle").scrollIntoView({block:"start"});
+  $("#fName").focus({preventScroll:true});
+}
+function closeForm(restoreFocus){
+  var returnTab=form.returnTab, trigger=form.trigger, editingId=form.editing;
+  $("#formPanel").hidden=true;
+  $("#addProfile").hidden=false;
+  form.editing=null;
+  form.editingProfile=null;
+  form.trigger=null;
+  if(restoreFocus){
+    if(ui.tab!==returnTab) showTab(returnTab);
+    if(trigger&&trigger.isConnected) trigger.focus();
+    else if(editingId) focusProfileAction("edit",editingId);
+    else $("#addProfile").focus();
+  }
+}
+$("#formPanel").addEventListener("keydown", function(ev){
+  if(ev.key==="Escape"){
+    ev.preventDefault();
+    closeForm(true);
+  }
+});
+function syncForm(report){
+  $$("[data-cal]").forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.cal===form.cal); });
+  var year=$("#fY"), month=$("#fM"), day=$("#fD"), leap=$("#fLeap"), conv=$("#fConv");
+  var today=fromDn(todayDn());
+  var lunar=form.cal==="lunar";
+  var minYear = form.editingProfile ? Math.min(1900, Math.max(1000, form.editingProfile.y)) : 1900;
+  var maxYear = lunar ? Math.min(2050, today.y) : today.y;
+  var yearText=year.value.trim(), y=+yearText, m=+month.value, prevDay=+day.value;
+  var yearOk=/^\d{4}$/.test(yearText)&&y>=minYear&&y<=maxYear;
+  var allowLeap=lunar&&yearOk&&m>0&&isLeapMonth(y,m);
+  $("#leapWrap").hidden=!allowLeap;
+  if(!allowLeap) leap.checked=false;
+  $("#leapHint").textContent=allowLeap?"("+y+"년에는 윤"+m+"월이 있어요)":"";
+
+  var maxDay=lunar?30:31;
+  if(m&&yearOk){
+    maxDay=lunar?(lunarMonthDays(y,m,leap.checked)||30):daysInMonth(y,m);
+  }
+  fillSelect(day,maxDay,prevDay);
+  var d=+day.value, target=null, error="", preview="";
+  if(!yearOk){
+    target=year;
+    if(report||yearText.length===4) error="출생 연도를 네 자리 숫자("+minYear+"~"+maxYear+")로 입력해 주세요.";
+  } else if(!m){
+    target=month;
+    if(report) error="태어난 달을 선택해 주세요.";
+  } else if(!d){
+    target=day;
+    if(prevDay>maxDay) error="이 달은 "+maxDay+"일까지 있어요. 날짜를 다시 선택해 주세요.";
+    else if(report) error="태어난 날을 선택해 주세요.";
+  } else {
+    var solar=lunar?lunarToSolar(y,m,d,leap.checked):{y:y,m:m,d:d};
+    if(!solar){
+      target=day; error="올바르지 않은 음력 날짜예요. 날짜를 확인해 주세요.";
+    } else {
+      var n=dn(solar.y,solar.m,solar.d);
+      if(n>todayDn()){
+        target=day; error="오늘 이전 날짜로 입력해 주세요.";
+      } else {
+        preview=lunar?"양력 "+longDate(n)+" 기준으로 계산해요.":"생년월일 "+longDate(n);
+        if(!lunar){
+          var l=solarToLunar(y,m,d);
+          if(l) preview+=" · "+lunarStr(l);
+        }
+      }
+    }
+  }
+  [year,month,day].forEach(function(input){
+    if(error&&input===target) input.setAttribute("aria-invalid","true");
+    else input.removeAttribute("aria-invalid");
+  });
+  var message=error||preview||"출생 연도와 월, 일을 입력해 주세요.";
+  if(conv.textContent!==message) conv.textContent=message;
+  conv.classList.toggle("err",Boolean(error));
+  if(target&&report) target.focus();
+  return target?null:{y:y,m:m,d:d,leap:leap.checked};
+}
+$$("[data-cal]").forEach(function(b){ b.addEventListener("click", function(){ form.cal=b.dataset.cal; syncForm(false); }); });
+["#fY","#fM","#fD","#fLeap"].forEach(function(id){
+  $(id).addEventListener(id==="#fY"?"input":"change",function(){ syncForm(false); });
+});
+$("#fName").addEventListener("input",function(){
+  if(this.value.trim()){ this.removeAttribute("aria-invalid"); $("#fNameError").textContent=""; }
+});
+$("#addProfile").onclick=function(){ openForm(null,this); };
+$("#fCancel").onclick=function(){ closeForm(true); };
+$("#profileAction").onclick=function(){
+  var p=active();
+  if(p&&p.example) openForm(null,this);
+  else { showTab("profiles"); $("#profilesHeading").focus(); }
+};
+$("#emptyAction").onclick=function(){ openForm(isPreviewOnly()?null:active(),this); };
+$("#emptyExample").onclick=function(){
+  previewExample=true;
+  showToday();
+};
+$("#pform").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var name=clipRunes($("#fName").value.trim(), 20);
+  if(!name){
+    $("#fNameError").textContent="이름이나 별명을 입력해 주세요.";
+    $("#fName").setAttribute("aria-invalid","true");
+    $("#fName").focus();
+    return;
+  }
+  var f=syncForm(true);
+  if(!f) return;
+  var editingId=form.editing;
+  if(editingId===null && isFull()) return;
+  var rec={
+    id: editingId||uid(),
+    name: name,
+    memo: clipRunes($("#fMemo").value.trim(), 12),
+    cal: form.cal,
+    leap: form.cal==="lunar"&&f.leap,
+    y: f.y, m: f.m, d: f.d,
+    example: false,
+    notify: (state.profiles.find(function(p){ return p.id===editingId; })||{}).notify
+  };
+  var nextProfiles = editingId!==null
+    ? state.profiles.map(function(p){ return p.id===editingId ? rec : p; })
+    : state.profiles.concat([rec]);
+  var nextState = Object.assign({}, state, { profiles:nextProfiles, activeId:rec.id });
+  var stayHere = editingId!==null && form.returnTab==="profiles";
+  var onSaved = function(){
+    closeForm(false);
+    if(stayHere){ renderAll(); focusProfileAction("edit", state.activeId); }
+    else showToday();
+    toast(name+" 프로필을 저장했어요.");
+    if(state.settings.notify && state.settings.device) pushNotify(false);
+  };
+  var res=commitState(nextState, { onSuccess: onSaved });
+  if(res.ok) onSaved();
+});
+
+/* ---------- 백업/복원 ---------- */
+function backupText(){
+  return JSON.stringify({app:"dayrhythm", kind:"backup", version:1, exportedAt:new Date().toISOString(), data:state}, null, 2);
+}
+function saveBackupNow(){
+  return saveFile("데이리듬_백업_"+iso(todayDn())+".json", backupText(), "application/json", $("#bkOut"));
+}
+$("#bkSave").onclick=saveBackupNow;
+$("#bkCopy").onclick=function(){ copyText(backupText(), "백업 텍스트를 복사했어요.", $("#bkOut")); };
+$("#bkPaste").onclick=function(){
+  var b=$("#bkPasteBox");
+  b.hidden=!b.hidden;
+  this.setAttribute("aria-expanded",!b.hidden);
+  $("#bkError").textContent="";
+  if(!b.hidden) $("#bkText").focus();
+};
+$("#bkChoose").onclick=function(){ $("#bkError").textContent=""; $("#bkFile").click(); };
+var pendingRestore=null;
+function askRestore(text,trigger){
+  var c=$("#bkConfirm"), err=$("#bkError");
+  pendingRestore=null;
+  c.hidden=true;
+  err.textContent="";
+  var res=parseBackupText(text);
+  if(!res.ok){
+    err.textContent=res.error;
+    $("#bkError").scrollIntoView({block:"nearest"});
+    return;
+  }
+  pendingRestore=res.data;
+  var inc=pendingRestore, actP=inc.profiles.find(function(x){ return x.id===inc.activeId; });
+  var curCount=state.profiles.length;
+  var deviceWarn = inc.settings.device && canUseNotifications() && Notification.permission!=="granted"
+    ? '<li>기기 알림을 받으려면 이 기기에서도 알림 권한을 허용해야 해요.</li>' : '';
+  c.hidden=false;
+  c.innerHTML='<div id="restoreNotice"><strong>이 백업으로 복원할까요?</strong><ul class="compare-list">'+
+    '<li>현재 프로필 <b class="num-unit">'+curCount+'명</b></li>'+
+    '<li>백업 프로필 <b class="num-unit">'+inc.profiles.length+'명</b></li>'+
+    (actP?'<li>복원 후 선택될 프로필: <b>'+esc(profileDisplay(actP))+'</b> ('+esc(profileBirthLine(actP, solarOf(actP)))+')</li>':'')+
+    '<li>알림 설정도 함께 복원돼요.</li>'+deviceWarn+
+    '</ul></div>'+
+    '<div class="row">'+
+    (curCount>0?'<button type="button" class="btn" id="rsBackupFirst">'+icSvg("backup-save","dr-ic-18")+'<span>현재 데이터 먼저 백업</span></button>':"")+
+    '<button type="button" class="btn" id="rsNo" aria-describedby="restoreNotice">취소</button>'+
+    '<button type="button" class="btn danger" id="rsYes" aria-describedby="restoreNotice">복원하기</button></div>';
+  if($("#rsBackupFirst")) $("#rsBackupFirst").onclick=saveBackupNow;
+  $("#rsYes").onclick=function(){
+    if(!pendingRestore) return;
+    var next=pendingRestore;
+    var onRestored=function(){
+      pendingRestore=null; c.hidden=true; pendingDel=null;
+      closeForm(false);
+      $("#bkPasteBox").hidden=true;
+      $("#bkPaste").setAttribute("aria-expanded","false");
+      renderAll();
+      $("#profilesHeading").focus();
+      toast("백업을 복원했어요.");
+    };
+    var saved=commitState(next, { allowCorruptOverwrite:true, onSuccess: onRestored });
+    if(saved.ok) onRestored();
+  };
+  $("#rsNo").onclick=function(){ pendingRestore=null; c.hidden=true; if(trigger&&trigger.isConnected) trigger.focus(); };
+  $("#rsNo").focus();
+}
+$("#bkApply").onclick=function(){ askRestore($("#bkText").value,this); };
+$("#bkFile").addEventListener("change", function(){
+  var f=this.files&&this.files[0]; if(!f) return;
+  if(f.size > MAX_BACKUP_BYTES){
+    $("#bkError").textContent="2MB 이하의 백업 파일을 선택해 주세요.";
+    this.value="";
+    return;
+  }
+  var r=new FileReader();
+  r.onload=function(){ askRestore(String(r.result),$("#bkChoose")); };
+  r.onerror=function(){
+    $("#bkError").textContent="백업 파일을 불러올 수 없어요. 파일을 다시 선택해 주세요.";
+  };
+  r.readAsText(f); this.value="";
+});
+
+/* ---------- 설치 및 오프라인 상태 안내 ---------- */
+var installEvt=null, swReg=null, waitingSw=null, pendingUpdateReload=false;
+window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); installEvt=e; renderInstall(); });
+window.addEventListener("appinstalled",function(){ installEvt=null; renderInstall(); toast("홈 화면에 추가했어요."); });
+function updateOfflineText(){
+  var off=$("#offlineState"), upRow=$("#offlineUpdateRow");
+  upRow.hidden=!waitingSw;
+  if(!("serviceWorker" in navigator) || location.protocol==="file:"){
+    off.textContent="이 브라우저에서 오프라인 사용 여부를 확인할 수 없어요.";
+    return;
+  }
+  if(waitingSw){
+    off.textContent="새 버전이 준비됐어요. 아래 ‘지금 업데이트’를 누르면 바로 적용돼요.";
+    return;
+  }
+  if(!(navigator.serviceWorker.controller || (swReg && swReg.active))){
+    off.textContent="오프라인 사용을 준비하는 중이에요.";
+    return;
+  }
+  if("caches" in window){
+    caches.match("./app.html").then(function(hit){
+      if(waitingSw) return;
+      off.textContent = hit
+        ? "오프라인에서도 사용할 수 있어요."
+        : "오프라인 사용을 준비하는 중이에요.";
+    }).catch(function(){
+      off.textContent="오프라인에서도 사용할 수 있어요.";
+    });
+  } else {
+    off.textContent="오프라인에서도 사용할 수 있어요.";
+  }
+}
+function renderInstall(){
+  var box=$("#installBox");
+  if(location.protocol==="file:"){
+    box.innerHTML='<p class="muted">휴대폰에 설치하려면 인터넷 주소(HTTPS)로 열어야 해요.</p>';
+  } else if(isStandaloneDisplay()){
+    box.innerHTML='<p class="muted">홈 화면에 설치된 앱으로 실행 중이에요.</p>';
+  } else if(installEvt){
+    box.innerHTML='<div><button type="button" class="btn primary" id="doInstall">홈 화면에 설치</button></div>';
+    $("#doInstall").onclick=function(){
+      installEvt.prompt();
+      installEvt.userChoice.finally(function(){ installEvt=null; renderInstall(); });
+    };
+  } else {
+    box.innerHTML='<ul class="install-steps muted"><li>모바일 브라우저의 공유 또는 메뉴에서 <b>홈 화면에 추가</b>를 선택하면 오프라인에서도 바로 열 수 있어요.</li>'+
+      '<li>데스크톱 브라우저에서는 파일 또는 주소창 메뉴의 <b>홈 화면·Dock에 추가</b>를 선택해 주세요.</li></ul>';
+  }
+  updateOfflineText();
+}
+function isStandaloneDisplay(){ try{ return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone===true; }catch(e){ return false; } }
+
+/* ---------- 자정/시간대 전환 감지 ---------- */
+function checkDayRollover(){
+  var now=todayDn();
+  if(now===lastToday) return;
+  var prev=lastToday;
+  lastToday=now;
+  if(chart.followsToday || chart.sel===prev){
+    chart.sel=now;
+    chart.start=monthStart(now);
+    chart.followsToday=true;
+  }
+  if(cal.followsToday || cal.sel===prev){
+    cal.sel=cal.focus=now;
+    cal.month=monthStart(now);
+    cal.followsToday=true;
+  }
+  chart.lastKey="";
+  stats.lastKey="";
+  renderAll();
+  pushNotify(false);
+}
+function scheduleMidnightTick(){
+  var now=new Date();
+  var nextMidnight=new Date(now.getFullYear(), now.getMonth(), now.getDate()+1, 0, 0, 1);
+  var ms=Math.max(1000, nextMidnight.getTime()-now.getTime());
+  setTimeout(function(){
+    checkDayRollover();
+    scheduleMidnightTick();
+  }, Math.min(ms, 2147483647));
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState==="visible"){ checkDayRollover(); pushNotify(false); }
+});
+window.addEventListener("focus", function(){ checkDayRollover(); });
+scheduleMidnightTick();
+
+/* ---------- 탭 ---------- */
+var tabs=$$(".tabs [data-tab]");
+function showTab(t){
+  if(!tabs.some(function(b){ return b.dataset.tab===t; })) t="home";
+  ui.tab=t;
+  tabs.forEach(function(b){
+    var selected=b.dataset.tab===t;
+    b.setAttribute("aria-selected",selected);
+    b.tabIndex=selected?0:-1;
+  });
+  $$(".view").forEach(function(v){ v.hidden = v.dataset.view!==t; });
+  renderAll();
+  try{ sessionStorage.setItem("bio-tab", t); }catch(e){}
+}
+tabs.forEach(function(b,i){
+  b.addEventListener("click",function(){ showTab(b.dataset.tab); window.scrollTo(0,0); });
+  b.addEventListener("keydown",function(ev){
+    var next={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[ev.key];
+    if(next===undefined) return;
+    ev.preventDefault();
+    showTab(tabs[next].dataset.tab);
+    tabs[next].focus();
+  });
+});
+function showToday(){
+  showTab("home");
+  window.scrollTo(0,0);
+  (activeBirth()===null?$("#emptyAction"):$("#todayHeading")).focus({preventScroll:true});
+}
+function renderTab(){
+  var view=$("#view-"+ui.tab), empty=$("#noData"), content=$(".view-content",view);
+  var blocked=ui.tab!=="profiles"&&(storageState.status==="corrupt"||storageState.status==="unreadable");
+  if(blocked){
+    content.hidden=true;
+    empty.hidden=true;
+    return;
+  }
+  var missing=ui.tab!=="profiles"&&activeBirth()===null;
+  content.hidden=missing;
+  empty.hidden=!missing;
+  if(missing){
+    var p=active();
+    if(empty.parentElement!==view) view.prepend(empty);
+    var em=$("#emptyMascot");
+    em.hidden = !!p || em.dataset.failed==="1";
+    $("#emptyWarnIcon").hidden = !p;
+    $("#emptyTitle").textContent = p ? "생년월일을 확인해 주세요" : "등록된 프로필이 없어요";
+    $("#emptyHelp").textContent = p ? "프로필의 생년월일을 수정하면 지수를 다시 계산할 수 있어요." : "이름과 생년월일을 등록하고 오늘의 리듬을 확인해 보세요.";
+    setBtn($("#emptyAction"), p ? "edit" : "person-add", p ? "생년월일 수정" : "생년월일 등록", "dr-ic-18");
+    $("#emptyExample").hidden = !!p;
+    return;
+  }
+  if(ui.tab==="home"){ renderToday(); renderChart(); }
+  else if(ui.tab==="cal") renderCal();
+  else if(ui.tab==="risk") renderRisk();
+  else if(ui.tab==="stats") renderStats();
+  else { renderProfiles(); renderNotifySettings(); }
+}
+function renderAll(){ renderHeader(); renderAlert(); renderTab(); }
+var rzT=null; window.addEventListener("resize", function(){ clearTimeout(rzT); rzT=setTimeout(function(){
+  if(activeBirth()===null) return;
+  if(ui.tab==="home") renderChart();
+  if(ui.tab==="cal") renderCal();
+  if(ui.tab==="stats") renderStats();
+},150); });
+
+/* ---------- 앱 업데이트 ---------- */
+function promptSwUpdate(worker){
+  waitingSw=worker;
+  var formActive = !$("#formPanel").hidden || !$("#bkConfirm").hidden;
+  $("#updateMsg").textContent = formActive
+    ? "지금 업데이트하면 입력 중인 내용이 사라져요. 저장된 프로필은 그대로 유지돼요."
+    : "지금 업데이트하면 최신 버전을 바로 쓸 수 있어요. 저장된 프로필은 그대로 유지돼요.";
+  setBtn($("#applyUpdateBtn"), "update", formActive ? "입력 버리고 업데이트" : "지금 바로 업데이트", "dr-ic-18");
+  $("#updateBanner").hidden=false;
+  if(ui.tab==="profiles") renderInstall();
+}
+function triggerSwUpdate(){
+  if(waitingSw){
+    pendingUpdateReload=true;
+    waitingSw.postMessage({type:"SKIP_WAITING"});
+  }
+}
+$("#applyUpdateBtn").onclick=triggerSwUpdate;
+$("#offlineUpdateBtn").onclick=triggerSwUpdate;
+$("#dismissUpdateBtn").onclick=function(){ $("#updateBanner").hidden=true; };
+
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message", function(ev){
+    if(ev.data && ev.data.type==="open-tab" && ev.data.tab){
+      showTab(ev.data.tab);
+    }
+  });
+  var hadController=Boolean(navigator.serviceWorker.controller);
+  var refreshing=false;
+  navigator.serviceWorker.addEventListener("controllerchange", function(){
+    if(!hadController){
+      hadController=true;
+      if(ui.tab==="profiles") renderInstall();
+      return;
+    }
+    if(refreshing) return;
+    if(!pendingUpdateReload && (!$("#formPanel").hidden || !$("#bkConfirm").hidden)) return;
+    refreshing=true;
+    location.reload();
+  });
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").then(function(reg){
+      swReg=reg;
+      if(reg.waiting && navigator.serviceWorker.controller) promptSwUpdate(reg.waiting);
+      reg.addEventListener("updatefound", function(){
+        var nw=reg.installing; if(!nw) return;
+        nw.addEventListener("statechange", function(){
+          if(nw.state==="installed"){
+            if(navigator.serviceWorker.controller) promptSwUpdate(nw);
+            if(ui.tab==="profiles") renderInstall();
+          }
+        });
+      });
+      if(ui.tab==="profiles") renderInstall();
+    }).catch(function(){});
+  });
+}
+
+var initialHash = location.hash ? location.hash.slice(1) : "";
+try{
+  var st=sessionStorage.getItem("bio-tab");
+  if(initialHash && tabs.some(function(b){ return b.dataset.tab===initialHash; })){
+    ui.tab=initialHash;
+  } else if(st) {
+    ui.tab=st;
+  }
+}catch(e){
+  if(initialHash && tabs.some(function(b){ return b.dataset.tab===initialHash; })) ui.tab=initialHash;
+}
+showTab(ui.tab); scrollChartToSel();
+setTimeout(function(){ pushNotify(false); }, 800);
+
+/* 테스트용 노출 */
+window.__bio={
+  dn:dn, fromDn:fromDn, todayDn:todayDn, iso:iso, fmt:fmt,
+  critical:critical, dayInfo:dayInfo, riskDays:riskDays,
+  lunarToSolar:lunarToSolar, solarToLunar:solarToLunar, lunarMonthDays:lunarMonthDays,
+  nextCritical:nextCritical,
+  parseBackupText:parseBackupText, validateStateObj:validateStateObj,
+  riskCsv:riskCsv, riskPlainTable:riskPlainTable, riskJson:riskJson, riskIcs:riskIcs, backupText:backupText,
+  commitState:commitState, getState:function(){return state;}, getStorageStatus:function(){return storageState;},
+  checkDayRollover:checkDayRollover, pushNotify:pushNotify
+};
+})();
+</script>
+</body></html>

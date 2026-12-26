@@ -1,10 +1,10 @@
 {
   "name": "데이리듬",
   "short_name": "데이리듬",
-  "description": "신체 21일·감성 28일·지성 33일 바이오리듬과 위험일을 달력에서 보는 앱",
+  "description": "양력·음력 생년월일로 바이오리듬과 전환일을 확인하는 앱",
   "lang": "ko",
   "id": "/dayrhythm/",
-  "start_url": "./",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#E9F3F0",
