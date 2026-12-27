@@ -3,7 +3,8 @@
 GitHub Pages 주소
 https://gnoyx2.github.io/dayrhythm/
 
-이 저장소에는 웹 앱만 있습니다.
+이 저장소에는 웹 앱만 있습니다. 코드는 MIT 라이선스(LICENSE)로 공개합니다.
+토끼 마스코트 그림(assets/mascot)과 앱 아이콘(icon-*.png, apple-touch-icon.png)은 MIT 라이선스에서 제외하며, 허락 없이 쓰거나 고칠 수 없습니다.
 
 오프라인 모바일 앱
 - iOS 18 이상, Android 10 (API 29) 이상에서 실행합니다.
